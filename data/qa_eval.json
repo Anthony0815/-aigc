@@ -1,0 +1,12 @@
+[
+  {"question": "鲸鱼是鱼吗？", "expected": "E01"},
+  {"question": "恐龙和鸟类有关系吗？", "expected": "E02"},
+  {"question": "珊瑚为什么会白化？", "expected": "E03"},
+  {"question": "东北虎有什么特征？", "expected": "E04"},
+  {"question": "蝴蝶翅膀的颜色是怎么来的？", "expected": "E05"},
+  {"question": "金刚石有多硬？", "expected": "E06"},
+  {"question": "化石是怎么形成的？", "expected": "E07"},
+  {"question": "深海生物靠什么生存？", "expected": "E08"},
+  {"question": "候鸟靠什么认路？", "expected": "E09"},
+  {"question": "什么是控制变量法？", "expected": "E10"}
+]
