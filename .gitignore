@@ -1,0 +1,6 @@
+secret.local.bat
+__pycache__/
+*.pyc
+馆语-源码.zip
+.vscode/
+.idea/
