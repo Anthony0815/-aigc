@@ -55,10 +55,15 @@ def score(query, ex):
     return s
 
 
-def retrieve(query, k=3):
-    ranked = sorted(EXHIBITS, key=lambda ex: score(query, ex), reverse=True)
-    hits = [(ex, round(score(query, ex), 3)) for ex in ranked[:k]]
-    return hits if hits and hits[0][1] > 0 else [(ranked[0], 0.0)]
+MIN_RELEVANCE = 2.0
+
+
+def retrieve(query, k=3, min_score=0.0):
+    """Rank candidates; never substitute an arbitrary exhibit for a zero hit."""
+    ranked = sorted(((ex, score(query, ex)) for ex in EXHIBITS),
+                    key=lambda hit: hit[1], reverse=True)
+    return [(ex, round(s, 3)) for ex, s in ranked
+            if s > 0 and s >= min_score][:max(0, k)]
 
 
 if __name__ == "__main__":
