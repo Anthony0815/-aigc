@@ -985,7 +985,7 @@
             <button class="chip" style="--i:3" type="button" data-vision="1"><b>拍张展品照</b><span>识图导览 · VISION</span></button>
           </div>
           <div class="stats">
-            <div class="stat"><b id="stat-ex" data-count="10">10</b><span>件馆藏档案</span></div>
+            <div class="stat"><b id="stat-ex" data-count="10">10</b><span>件示例馆藏档案</span></div>
             <div class="stat"><b data-count="4">4</b><span>位协作智能体</span></div>
             <div class="stat"><b data-count="2">2</b><span>路联网核验</span></div>
             <div class="stat"><b>AI</b><span>识图导览</span></div>
@@ -1080,7 +1080,7 @@ let abortCtrl = null;
 const INTRO_HTML = stream.innerHTML;
 const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(pointer: fine)').matches;
-const INTENT_NAMES = { qa: '知识问答', route: '导览编排', create: '科普创作' };
+const INTENT_NAMES = { qa: '知识问答', route: '导览编排', create: '科普创作', visitor: '参观须知' };
 const STYLE_LABELS = { auto: '自动', child: '儿童', teen: '青少年', adult: '成人' };
 const styleBar = document.getElementById('styles');
 let currentStyle = 'auto';
@@ -1608,7 +1608,7 @@ function appendSources(bot, data) {
   const wrap = el('div', 'sources-wrap');
   if (cites.length) {
     const row = el('div', 'sources');
-    row.appendChild(el('span', 'src-label', '馆藏 / SOURCES'));
+    row.appendChild(el('span', 'src-label', '示例馆藏 / SOURCES'));
     cites.forEach((c, i) => {
       const chip = el('span', 'source');
       chip.style.setProperty('--i', String(i));
@@ -1644,7 +1644,9 @@ function appendMeta(bot, data) {
   const meta = el('div', 'meta');
   meta.appendChild(el('span', null, fmtMs(data.elapsed_ms)));
   let modeTxt = '馆藏资料模式';
-  if (data.intent === 'route') modeTxt = data.web_used ? '规则编排 · 联网参考' : '规则编排';
+  if (data.intent === 'visitor') modeTxt = '参观信息 · 尚未核实';
+  else if (!(data.citations || []).length && !data.web_used) modeTxt = '资料不足 · 不作推测';
+  else if (data.intent === 'route') modeTxt = data.web_used ? '规则编排 · 联网参考' : '规则编排';
   else if (data.llm_used) modeTxt = data.web_used ? '模型生成 · 馆藏+联网' : '模型生成 · 馆藏依据';
   else if (data.llm) modeTxt = '模型回退 · 规则兜底';
   const modeNode = el('span', null, modeTxt);
@@ -1765,7 +1767,7 @@ function enhanceAnswer(node, data) {
 
 function lightAgents(intent) {
   const ids = ['profile'];
-  if (INTENT_NAMES[intent]) ids.push(intent);
+  if (INTENT_NAMES[intent]) ids.push(intent === 'visitor' ? 'qa' : intent);
   ids.forEach(id => {
     const node = document.querySelector('.agent[data-agent="' + id + '"]');
     if (node) node.classList.add('lit');
