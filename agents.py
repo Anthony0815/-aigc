@@ -22,27 +22,34 @@ INTEREST_KEYS = [
 CREATE_MARKERS = ["讲给", "怎么讲", "科普", "研学", "任务单", "分龄"]
 ROUTE_MARKERS = ["路线", "怎么逛", "参观顺序", "导览", "规划", "行程", "安排", "逛", "多久", "分钟", "小时"]
 
+# Visitor logistics are not exhibit facts: route these before exhibit retrieval.
+VISITOR_MARKERS = (
+    "闭馆", "开馆", "开放时间", "开放吗", "营业时间", "开放日期", "休馆", "关门", "开门", "几点开放",
+    "门票", "票价", "购票", "买票", "免费参观", "收费吗", "预约", "入馆", "入场", "停车", "车位",
+    "交通", "公交", "地铁", "馆址", "地址", "无障碍", "寄存",
+)
+
 MUSEUM_SEARCH_NAME = "大连自然博物馆"
 
-INTENT_LABELS = {"qa": "知识问答", "route": "导览编排", "create": "科普创作"}
+INTENT_LABELS = {"qa": "知识问答", "route": "导览编排", "create": "科普创作", "visitor": "参观须知"}
 STYLE_LABELS = {"auto": "自动", "child": "儿童", "teen": "青少年", "adult": "成人"}
 STYLE_BY_AGE = {"小学": "child", "初中": "teen", "高中": "teen", "成人": "adult"}
 STYLE_PROMPTS = {
     "child": (
         "观众语言风格：面向 6-12 岁儿童。你像一个会讲故事的大哥哥/大姐姐，语气活泼、有惊喜感。"
-        "多用"你猜怎么着""想象一下""是不是超酷"这类互动口吻；"
+        "多用“你猜怎么着”“想象一下”“是不是超酷”这类互动口吻；"
         "用生活化比喻把知识变成画面，比如把珊瑚比作海底小花园。"
         "一次只讲一个知识点，讲完可以留一个小问题激发好奇心。"
     ),
     "teen": (
         "观众语言风格：面向 12-18 岁青少年。你像一个学识丰富但很酷的朋友，语气平等、有共鸣。"
-        "先给一个让人"哇"的结论，再解释为什么；可以用"其实""说白了""有意思的是"过渡。"
+        "先给一个让人“哇”的结论，再解释为什么；可以用“其实”“说白了”“有意思的是”过渡。"
         "少量术语顺手解释，偶尔联系生活或流行文化让知识更接地气。"
     ),
     "adult": (
         "观众语言风格：面向成人观众。你像一位资深策展人在和朋友喝茶聊天，语气从容、有见地。"
         "专业准确但不端着，可以分享一个让人会心一笑的细节或冷知识。"
-        "结构清晰，适当延伸，让观众觉得"这趟没白来"。"
+        "结构清晰，适当延伸，让观众觉得“这趟没白来”。"
     ),
 }
 
@@ -66,6 +73,10 @@ def parse_profile(message):
 
 
 def detect_intent(message):
+    if any(k in message for k in VISITOR_MARKERS) or re.search(
+        r"(?:博物馆|展馆|馆区).*(?:在哪里|在哪儿|怎么走|怎么去|几点营业|要钱吗|免费吗)|怎么去(?:博物馆|展馆|馆区)", message
+    ):
+        return "visitor"
     if any(k in message for k in CREATE_MARKERS):
         return "create"
     if any(k in message for k in ROUTE_MARKERS):
@@ -493,7 +504,7 @@ def _fallback_qa(hits, web, effective):
         body = "%s\n\n%s" % (facts[0], facts[1] if len(facts) > 1 else facts[0])
     else:
         body = "\n".join("- " + f for f in facts[:3])
-    text = "关于「%s」（%s）：\n%s\n\n（出处：%s %s）" % (
+    text = "关于「%s」（%s）的相关示例资料：\n%s\n\n（出处：%s %s）" % (
         ex["name"], ex["hall"], body, ex["id"], ex["name"],
     )
     if web:
@@ -515,7 +526,7 @@ def _answer_qa(message, hits, web, effective, vision=None, image=None, history=N
         if vision:
             system += (
                 "\n观众附上了一张展品照片，<识图结果>只是系统推测，"
-                "不得声称照片里一定是什么；讲解时先用"照片里这件很可能是……"引出。"
+                "不得声称照片里一定是什么；讲解时先用“照片里这件很可能是……”引出。"
             )
         parts = ["<馆藏档案>\n%s\n</馆藏档案>" % _local_context(hits)]
         if web:
@@ -565,15 +576,35 @@ def _answer_qa(message, hits, web, effective, vision=None, image=None, history=N
     return answer, used
 
 
+def _no_evidence(intent, profile, style, effective):
+    yield _stage("retrieve", "调取馆藏档案", "warn", "没有找到足够相关的示例馆藏资料")
+    yield _stage("compose", "说明资料限制", "done", "不使用无关馆藏、不编造答案")
+    answer = "暂未找到足够相关的示例馆藏资料，无法可靠回答。可以告诉我展品名称或换一种问法，我再帮你查。"
+    yield _final(intent, answer, [], [], profile, False, effective)
+
+
+def _visitor_flow(profile, style, effective):
+    yield _profile_stage(profile, "visitor", style, effective)
+    yield _stage("retrieve", "核对参观信息", "warn", "当前示例数据未包含馆方正式参观须知")
+    yield _stage("compose", "说明资料限制", "done", "不使用无关展品，也不猜测实时参观信息")
+    answer = (
+        "这属于参观须知，不是展品知识。当前原型使用示例馆藏资料，尚未接入馆方权威参观公告，"
+        "因此我无法核实你问的信息。开闭馆时间、门票、预约和交通停车等可能变动，"
+        "请以你计划参观的博物馆官网或官方公众号的最新公告为准。"
+    )
+    yield _final("visitor", answer, [], [], profile, False, effective)
+
+
 def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, image=None, history=None):
     yield _profile_stage(profile, "qa", style, effective)
 
-    hits = rag.retrieve(message, 3)
-    strong = [h for h in hits if h[1] >= 2.0]
-    hits = strong or hits[:1]
+    hits = rag.retrieve(message, 3, min_score=rag.MIN_RELEVANCE)
     if forced_ex:
         rest = [h for h in hits if h[0]["id"] != forced_ex["id"]][:2]
         hits = [(forced_ex, 9.9)] + rest
+    if not hits:
+        yield from _no_evidence("qa", profile, style, effective)
+        return
     if forced_ex:
         detail = "识图锁定 · %s %s" % (forced_ex["id"], forced_ex["name"])
     else:
@@ -663,7 +694,7 @@ def _answer_create(message, ex, web, style, effective, vision=None, image=None):
         if vision:
             system += (
                 "\n观众附上了展品照片，讲解对象由识图推测锁定。"
-                "不得声称照片里一定是什么，需要时说明"照片里这件很可能是……"。"
+                "不得声称照片里一定是什么，需要时说明“照片里这件很可能是……”。"
             )
         parts = ["<馆藏档案>\n%s\n</馆藏档案>" % (
             "[%s] %s（%s）：%s；%s" % (
@@ -723,7 +754,10 @@ def _answer_create(message, ex, web, style, effective, vision=None, image=None):
 def _create_flow(message, profile, style, effective, forced_ex=None, vision=None, image=None):
     yield _profile_stage(profile, "create", style, effective)
 
-    hits = rag.retrieve(message, 1)
+    hits = rag.retrieve(message, 1, min_score=rag.MIN_RELEVANCE)
+    if not forced_ex and not hits:
+        yield from _no_evidence("create", profile, style, effective)
+        return
     ex = forced_ex or hits[0][0]
     yield _stage(
         "retrieve", "锁定主题展项", "done",
@@ -842,8 +876,9 @@ def orchestrate_stream(message, style="auto", image=None, history=None):
         message = "请讲讲照片里的展品"
     t0 = time.time()
 
+    intent = detect_intent(message)
     vision = None
-    if image:
+    if image and intent != "visitor":
         vision = yield from _vision_stage(image)
     forced_ex = rag.EX_BY_ID.get(vision["exhibit_id"]) if vision else None
 
@@ -851,11 +886,12 @@ def orchestrate_stream(message, style="auto", image=None, history=None):
     style, effective = _resolve_style(style, profile)
     profile["style"] = style
     profile["effective_style"] = effective
-    intent = detect_intent(message)
     if vision and intent == "route":
         intent = "qa"
 
-    if intent == "route":
+    if intent == "visitor":
+        flow = _visitor_flow(profile, style, effective)
+    elif intent == "route":
         flow = _route_flow(profile, style, effective)
     elif intent == "create":
         flow = _create_flow(
