@@ -894,6 +894,183 @@
     .photo-btn { width: 38px; height: 38px; }
     .vc-conf b { font-size: 18px; }
   }
+
+  /* ---------- v2: sessions · actions · followups · route · sheet ---------- */
+  img.u-img:not([src]), img.vc-thumb:not([src]) { display: none; }
+  .source { cursor: pointer; }
+  .side-sessions { display: flex; flex-direction: column; gap: 3px; }
+  .session {
+    display: flex; align-items: center; border-radius: 8px;
+    border: 1px solid transparent;
+    transition: border-color .25s, background .25s;
+  }
+  .session:hover { border-color: var(--brass-line); background: rgba(201,166,104,.04); }
+  .session.active { border-color: var(--brass-line-2); background: rgba(201,166,104,.07); }
+  .session .s-open {
+    flex: 1; min-width: 0; background: none; border: 0; cursor: pointer;
+    padding: 7px 4px 7px 9px; text-align: left;
+    color: var(--muted); font-size: 11px; letter-spacing: .04em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: color .25s;
+  }
+  .session:hover .s-open, .session.active .s-open { color: var(--brass-2); }
+  .session .s-del {
+    flex: none; width: 24px; height: 24px; margin-right: 4px; display: grid; place-items: center;
+    border: 0; border-radius: 6px; background: none; color: var(--faint);
+    font-size: 13px; line-height: 1; cursor: pointer; opacity: .55;
+    transition: color .25s, background .25s, opacity .25s;
+  }
+  .session .s-del:hover { color: var(--danger); background: rgba(217,154,122,.1); opacity: 1; }
+  .session-empty { font-size: 10px; letter-spacing: .08em; color: var(--faint); padding: 2px 2px 6px; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; animation: fadeIn .5s ease both; }
+  .act {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--brass-line); border-radius: 999px;
+    background: rgba(201,166,104,.04); color: var(--faint);
+    padding: 4px 11px; font-size: 9.5px; letter-spacing: .1em; cursor: pointer;
+    transition: border-color .25s, color .25s, background .25s;
+  }
+  .act:hover { border-color: var(--brass-line-2); color: var(--brass-2); }
+  .act.on { border-color: var(--brass-line-2); color: var(--brass-2); background: rgba(201,166,104,.1); }
+  .act[data-act="good"].on { color: #a9d8b6; border-color: rgba(169,216,182,.42); background: rgba(169,216,182,.08); }
+  .act[data-act="bad"].on { color: var(--danger); border-color: rgba(217,154,122,.42); background: rgba(217,154,122,.08); }
+
+  .followups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 13px; animation: fadeIn .6s ease both; }
+  .followup {
+    border: 1px solid var(--brass-line); border-radius: 999px;
+    background: rgba(6,20,27,.42); color: var(--muted);
+    padding: 5px 12px; font-size: 10.5px; letter-spacing: .04em; cursor: pointer;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: border-color .25s, color .25s, transform .25s;
+  }
+  .followup:hover { border-color: var(--brass-line-2); color: var(--brass-2); transform: translateY(-1px); }
+
+  .route-card {
+    margin-top: 14px; padding: 12px 14px;
+    border: 1px solid var(--brass-line); border-radius: 12px;
+    background: rgba(6,20,27,.45); animation: rise .5s ease both;
+  }
+  .route-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+  .route-head b { font-family: var(--serif); font-size: 12px; font-weight: 500; letter-spacing: .2em; color: var(--paper-2); }
+  .route-head span { font-family: var(--latin); font-size: 8px; letter-spacing: .24em; color: var(--faint); }
+  .route-steps { display: flex; flex-wrap: wrap; gap: 8px; }
+  .route-step {
+    display: flex; align-items: center; gap: 8px; text-align: left;
+    border: 1px solid var(--brass-line); border-radius: 9px;
+    padding: 6px 10px; background: rgba(201,166,104,.04); color: var(--muted);
+    cursor: pointer; max-width: 100%;
+    transition: border-color .25s, color .25s, transform .25s;
+  }
+  .route-step:hover { border-color: var(--brass-line-2); color: var(--paper-2); transform: translateY(-1px); }
+  .route-step .rs-no {
+    width: 19px; height: 19px; flex: none; display: grid; place-items: center;
+    border-radius: 50%; border: 1px solid var(--brass-line-2);
+    font-family: var(--latin); font-size: 8px; color: var(--brass-2);
+  }
+  .route-step .rs-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .route-step .rs-txt b {
+    font-weight: 400; font-size: 10.5px; letter-spacing: .04em; color: inherit;
+    max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .route-step .rs-txt span { font-size: 8.5px; letter-spacing: .08em; color: var(--faint); }
+
+  .stop-btn {
+    display: none; width: 42px; height: 42px; flex: none; place-items: center;
+    border: 1px solid rgba(217,154,122,.42); border-radius: 10px;
+    background: rgba(217,154,122,.08); color: var(--danger); cursor: pointer;
+    transition: background .25s;
+  }
+  body.busy .stop-btn { display: grid; }
+  .stop-btn:hover { background: rgba(217,154,122,.16); }
+  .stop-btn i { width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
+
+  .sheet-mask {
+    position: fixed; inset: 0; z-index: 78; background: rgba(2,8,11,.55);
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .sheet-mask.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 80; width: min(440px, 92vw);
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #0a212b, #06161e 62%);
+    border-left: 1px solid var(--brass-line-2);
+    box-shadow: -30px 0 80px rgba(0,0,0,.45);
+    transform: translateX(103%); transition: transform .42s cubic-bezier(.22,.61,.36,1);
+  }
+  .sheet.show { transform: none; }
+  .sheet-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px 14px; border-bottom: 1px solid var(--brass-line); }
+  .sheet-head .sh-id {
+    flex: none; font-family: var(--latin); font-size: 10px; letter-spacing: .18em;
+    color: var(--brass-2); border: 1px solid var(--brass-line-2); border-radius: 4px; padding: 3px 7px;
+  }
+  .sheet-head .sh-title { min-width: 0; flex: 1; }
+  .sheet-head h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 16.5px; letter-spacing: .05em; line-height: 1.5; color: var(--paper); }
+  .sheet-head p { margin: 5px 0 0; font-size: 10px; letter-spacing: .1em; color: var(--faint); }
+  .sheet-close {
+    flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+    border: 1px solid var(--brass-line); border-radius: 8px; background: none;
+    color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer;
+    transition: color .25s, border-color .25s;
+  }
+  .sheet-close:hover { color: var(--brass-2); border-color: var(--brass-line-2); }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 16px 22px 20px; }
+  .sheet-story {
+    margin: 0 0 14px; padding: 2px 0 2px 12px;
+    border-left: 2px solid var(--brass-line-2);
+    font-family: var(--serif); font-size: 13px; line-height: 1.9; letter-spacing: .04em; color: var(--brass-2);
+  }
+  .sheet-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .sheet-tags span {
+    font-size: 9px; letter-spacing: .08em; color: var(--muted);
+    border: 1px solid var(--brass-line); border-radius: 999px; padding: 2px 9px;
+    background: rgba(201,166,104,.04);
+  }
+  .sheet-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .sheet-facts li {
+    position: relative; padding-left: 16px;
+    font-size: 12.5px; line-height: 1.85; letter-spacing: .02em; color: var(--paper-2);
+  }
+  .sheet-facts li::before {
+    content: ""; position: absolute; left: 2px; top: .72em;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--brass); opacity: .7;
+  }
+  .sheet-foot { flex: none; display: flex; gap: 8px; padding: 14px 22px 18px; border-top: 1px solid var(--brass-line); }
+  .sheet-foot button {
+    flex: 1; border: 1px solid var(--brass-line-2); border-radius: 10px;
+    background: rgba(201,166,104,.09); color: var(--brass-2);
+    padding: 10px 12px; font-size: 11px; letter-spacing: .08em; cursor: pointer;
+    transition: background .25s;
+  }
+  .sheet-foot button:hover { background: rgba(201,166,104,.16); }
+  .sheet-foot button.ghost-b { flex: 0 0 auto; background: none; color: var(--muted); border-color: var(--brass-line); }
+  .sheet-foot button.ghost-b:hover { color: var(--brass-2); border-color: var(--brass-line-2); }
+
+  .menu-btn { display: none; }
+  .side-mask {
+    position: fixed; inset: 0; z-index: 70; background: rgba(2,8,11,.55);
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  .side-mask.show { opacity: 1; pointer-events: auto; }
+  @media (max-width: 960px) {
+    .menu-btn { display: inline-flex; padding: 7px 9px; }
+    .side {
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 72;
+      width: min(312px, 86vw); padding: 20px 16px;
+      background: linear-gradient(180deg, #0a212b, #05141b 72%);
+      border-right: 1px solid var(--brass-line-2);
+      box-shadow: 30px 0 80px rgba(0,0,0,.5);
+      transform: translateX(-104%); transition: transform .4s cubic-bezier(.22,.61,.36,1);
+      overflow-y: auto;
+    }
+    .side.open { transform: none; }
+  }
+  @media (max-width: 640px) {
+    .route-step .rs-txt b { max-width: 150px; }
+    .sheet-foot { flex-direction: column; }
+    .sheet-foot button.ghost-b { flex: 1; }
+  }
 </style>
 </head>
 <body>
@@ -922,6 +1099,7 @@
 </svg>
 
 <header>
+  <button class="ghost menu-btn" id="menu-btn" type="button" aria-label="打开展签与历史目录" title="目录"><span class="ghost-ic">☰</span></button>
   <div class="seal" aria-hidden="true">馆</div>
   <div class="brand">
     <h1>馆语<span class="latin">GUANYU</span></h1>
@@ -930,6 +1108,7 @@
   <div class="top-right">
     <span class="loc">滨城 · DALIAN</span>
     <span class="badge" id="mode"><span class="dot"></span><span>正在接入…</span></span>
+    <button class="ghost" id="export" type="button" title="导出当前对话为 Markdown"><span class="ghost-ic">⇩</span><span class="ghost-txt">导出</span></button>
     <button class="ghost" id="reset" type="button"><span class="ghost-ic">↺</span><span class="ghost-txt">新对话</span></button>
   </div>
 </header>
@@ -959,6 +1138,8 @@
         <span class="a-dot"></span>
       </div>
     </div>
+    <div class="side-head idx">历史对话<span>HISTORY</span></div>
+    <div id="sessions" class="side-sessions"></div>
     <div class="side-head idx">展签目录<span>EXHIBIT INDEX</span></div>
     <div id="exhibits"></div>
     <div class="side-foot">
@@ -966,6 +1147,7 @@
       <p class="foot-tag">ZERO-DEPENDENCY · OFFLINE READY</p>
     </div>
   </aside>
+  <div class="side-mask" id="side-mask" aria-hidden="true"></div>
 
   <section class="stage">
     <div class="edge" aria-hidden="true">DALIAN MUSEUM · GUANYU AI DOCENT</div>
@@ -1040,13 +1222,14 @@
             <button id="photo-btn" class="photo-btn" type="button" aria-label="上传展品照片" title="上传展品照片，也可拖拽或粘贴">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h2.6l1.4-2h7l1.4 2h2.6A1.5 1.5 0 0 1 21 7.5v10A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>
             </button>
+            <button id="stop-btn" class="stop-btn" type="button" aria-label="停止生成" title="停止生成"><i></i></button>
             <button id="send" class="send" type="submit" aria-label="发送" title="发送">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
             </button>
           </div>
           <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp" hidden>
           <p class="hint">
-            <span><kbd>ENTER</kbd> 发送<span class="hint-sep">·</span><kbd>SHIFT</kbd> + <kbd>ENTER</kbd> 换行<span class="hint-sep">·</span><kbd>PHOTO</kbd> 识图</span>
+            <span><kbd>ENTER</kbd> 发送<span class="hint-sep">·</span><kbd>SHIFT</kbd> + <kbd>ENTER</kbd> 换行<span class="hint-sep">·</span><kbd>PHOTO</kbd> 识图<span class="hint-sep">·</span><kbd>/</kbd> 聚焦</span>
             <span class="hint-r">深度推演可见 · 馆藏与网络资料均标注出处</span>
           </p>
         </form>
@@ -1054,6 +1237,23 @@
     </div>
   </section>
 </main>
+
+<div class="sheet-mask" id="sheet-mask" aria-hidden="true"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true">
+  <div class="sheet-head">
+    <span class="sh-id" id="sheet-id">E01</span>
+    <div class="sh-title">
+      <h3 id="sheet-title"></h3>
+      <p id="sheet-hall"></p>
+    </div>
+    <button class="sheet-close" id="sheet-close" type="button" aria-label="关闭展签">×</button>
+  </div>
+  <div class="sheet-body" id="sheet-body"></div>
+  <div class="sheet-foot">
+    <button type="button" id="sheet-ask">请馆语讲解此展项</button>
+    <button type="button" class="ghost-b" id="sheet-kid">带小学生怎么讲</button>
+  </div>
+</aside>
 
 <script>
 const log = document.getElementById('log');
@@ -1072,6 +1272,13 @@ const previewStrip = document.getElementById('preview-strip');
 const previewImg = document.getElementById('preview-img');
 const previewState = document.getElementById('preview-state');
 const previewRemove = document.getElementById('preview-remove');
+const sessionsBox = document.getElementById('sessions');
+const stopBtn = document.getElementById('stop-btn');
+const exportBtn = document.getElementById('export');
+const menuBtn = document.getElementById('menu-btn');
+const sideMask = document.getElementById('side-mask');
+const sheet = document.getElementById('sheet');
+const sheetMask = document.getElementById('sheet-mask');
 let toastNode = null, toastTimer = null;
 let pendingImage = null;
 let chatHistory = [];
@@ -1088,6 +1295,10 @@ const CHEV_SVG = '<svg viewBox="0 0 12 12" width="10" height="10" fill="none" st
 let busy = false;
 let epoch = 0;
 let exCount = 18;
+let EX_MAP = {};
+let activeBot = null;
+let currentSessionId = null;
+let sessions = [];
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -1406,6 +1617,7 @@ function setMode(d) {
 fetch('/api/exhibits').then(r => r.json()).then(d => {
   setMode(d);
   exCount = d.exhibits.length;
+  d.exhibits.forEach(ex => { EX_MAP[ex.id] = ex; });
   const statNode = document.getElementById('stat-ex');
   if (statNode) {
     statNode.dataset.count = String(exCount);
@@ -1519,24 +1731,15 @@ function buildTrace() {
         head.querySelector('.t-sub').textContent = 'TRACE';
       }
       head.setAttribute('aria-expanded', 'false');
-      if (!this.touched) {
+      if (!this.touched && !trace.dataset.touched) {
         this.collapseTimer = setTimeout(() => {
+          if (trace.dataset.touched) return;
           trace.classList.remove('open');
           head.setAttribute('aria-expanded', 'false');
         }, 2200);
       }
     }
   };
-
-  head.addEventListener('click', () => {
-    api.touched = true;
-    if (api.collapseTimer) {
-      clearTimeout(api.collapseTimer);
-      api.collapseTimer = null;
-    }
-    trace.classList.toggle('open');
-    head.setAttribute('aria-expanded', trace.classList.contains('open') ? 'true' : 'false');
-  });
 
   return api;
 }
@@ -1601,16 +1804,44 @@ function typeInto(node, text, done) {
   }, 16);
 }
 
+function buildRouteCard(cites) {
+  const card = el('div', 'route-card');
+  const head = el('div', 'route-head');
+  head.append(el('b', null, '参观路线 · ' + cites.length + ' 站'), el('span', null, 'ROUTE PLAN'));
+  const steps = el('div', 'route-steps');
+  cites.forEach((c, i) => {
+    const ex = EX_MAP[c.id];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'route-step';
+    btn.dataset.ex = c.id;
+    btn.title = '点击查看展签';
+    const txt = el('span', 'rs-txt');
+    txt.append(el('b', null, c.name));
+    txt.append(el('span', null, ex ? ex.hall + ' · 约 ' + ex.visit_min + ' 分钟' : '馆藏展项'));
+    btn.append(el('span', 'rs-no', String(i + 1)), txt);
+    steps.appendChild(btn);
+  });
+  card.append(head, steps);
+  return card;
+}
+
 function appendSources(bot, data) {
   const cites = data.citations || [];
   const web = data.web_sources || [];
   if (!cites.length && !web.length) return;
   const wrap = el('div', 'sources-wrap');
-  if (cites.length) {
+  if (cites.length && data.intent === 'route') {
+    wrap.appendChild(buildRouteCard(cites));
+  } else if (cites.length) {
     const row = el('div', 'sources');
     row.appendChild(el('span', 'src-label', '馆藏 / SOURCES'));
     cites.forEach((c, i) => {
-      const chip = el('span', 'source');
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'source';
+      chip.dataset.ex = c.id;
+      chip.title = '点击查看展签详情';
       chip.style.setProperty('--i', String(i));
       chip.append(el('b', null, c.id), document.createTextNode(c.name));
       row.appendChild(chip);
@@ -1662,38 +1893,46 @@ function appendMeta(bot, data) {
     off.title = String(data.web_error).slice(0, 160);
     meta.appendChild(off);
   }
-  if ('speechSynthesis' in window) {
-    const btn = el('button', 'meta-btn', '朗读');
-    btn.type = 'button';
-    btn.addEventListener('click', () => {
-      if (activeReadBtn === btn) { stopSpeech(); return; }
-      stopSpeech();
-      const text = (data.answer || '').replace(/\[W\d+\]/g, '');
-      if (!text) return;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'zh-CN';
-      utter.rate = 1.0;
-      try {
-        const voices = speechSynthesis.getVoices() || [];
-        const zh = voices.find(v => /^zh[-_]CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
-        if (zh) utter.voice = zh;
-      } catch (_) {}
-      utter.onend = () => {
-        if (activeReadBtn === btn) {
-          btn.classList.remove('on');
-          btn.textContent = '朗读';
-          activeReadBtn = null;
-        }
-      };
-      activeUtterance = utter;
-      activeReadBtn = btn;
-      btn.classList.add('on');
-      btn.textContent = '停止';
-      try { speechSynthesis.speak(utter); } catch (_) { stopSpeech(); }
-    });
-    meta.appendChild(btn);
-  }
   bot.bubble.appendChild(meta);
+}
+
+function appendActions(bot, data, question) {
+  const bar = el('div', 'actions');
+  const add = (act, label, title) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'act';
+    b.dataset.act = act;
+    b.textContent = label;
+    if (title) b.title = title;
+    bar.appendChild(b);
+    return b;
+  };
+  add('copy', '复制', '复制讲解内容');
+  if ('speechSynthesis' in window) add('read', '朗读', '语音朗读讲解内容');
+  add('regen', '重新生成', '用同一问题重新作答');
+  add('good', '有帮助', '为这次讲解点赞');
+  add('bad', '需改进', '记录这次回答有待改进');
+  bot.msg.dataset.q = question || '';
+  bot.msg.dataset.cites = (data.citations || []).map(c => c.id).join(',');
+  if (data.intent) bot.msg.dataset.intent = data.intent;
+  bot.bubble.appendChild(bar);
+}
+
+function appendFollowups(bot, data) {
+  const tips = (data.followups || []).filter(Boolean).slice(0, 3);
+  if (!tips.length) return;
+  const row = el('div', 'followups');
+  row.appendChild(el('span', 'src-label', '继续追问 / NEXT'));
+  tips.forEach(q => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'followup';
+    b.dataset.q = q;
+    b.textContent = q;
+    row.appendChild(b);
+  });
+  bot.bubble.appendChild(row);
 }
 
 function appendVision(bot, data, thumbUrl) {
@@ -1723,7 +1962,7 @@ function appendVision(bot, data, thumbUrl) {
     const btn = el('button', 'vc-alt', '也像 ' + alt.id + ' · ' + alt.score + '%');
     btn.type = 'button';
     btn.title = alt.name;
-    btn.addEventListener('click', () => send('请介绍「' + alt.name + '」'));
+    btn.dataset.q = '请介绍「' + alt.name + '」';
     altsNode.appendChild(btn);
   });
   if (altsNode.childElementCount) body.appendChild(altsNode);
@@ -1772,9 +2011,308 @@ function lightAgents(intent) {
   });
 }
 
-async function send(raw) {
+/* ---------- exhibit sheet ---------- */
+function openExhibit(id) {
+  const ex = EX_MAP[id];
+  if (!ex) return;
+  document.getElementById('sheet-id').textContent = ex.id;
+  document.getElementById('sheet-title').textContent = ex.name;
+  document.getElementById('sheet-hall').textContent = ex.hall + ' · 约 ' + ex.visit_min + ' 分钟';
+  const body = document.getElementById('sheet-body');
+  body.textContent = '';
+  if (ex.story) body.appendChild(el('p', 'sheet-story', ex.story));
+  const tags = el('div', 'sheet-tags');
+  (ex.tags || []).forEach(t => tags.appendChild(el('span', null, t)));
+  body.appendChild(tags);
+  const list = el('ul', 'sheet-facts');
+  (ex.facts || []).forEach(f => list.appendChild(el('li', null, f)));
+  body.appendChild(list);
+  body.scrollTop = 0;
+  document.getElementById('sheet-ask').dataset.q = '请介绍「' + ex.name + '」';
+  document.getElementById('sheet-kid').dataset.q = '带小学生看「' + ex.name + '」怎么讲？';
+  sheet.classList.add('show');
+  sheetMask.classList.add('show');
+  sheet.setAttribute('aria-hidden', 'false');
+  sheetMask.setAttribute('aria-hidden', 'false');
+  document.getElementById('sheet-close').focus();
+}
+function closeSheet() {
+  if (!sheet.classList.contains('show')) return;
+  sheet.classList.remove('show');
+  sheetMask.classList.remove('show');
+  sheet.setAttribute('aria-hidden', 'true');
+  sheetMask.setAttribute('aria-hidden', 'true');
+}
+
+/* ---------- side drawer (mobile) ---------- */
+function openSide() {
+  side.classList.add('open');
+  sideMask.classList.add('show');
+  sideMask.setAttribute('aria-hidden', 'false');
+}
+function closeSide() {
+  if (!side.classList.contains('open')) return;
+  side.classList.remove('open');
+  sideMask.classList.remove('show');
+  sideMask.setAttribute('aria-hidden', 'true');
+}
+
+/* ---------- message actions ---------- */
+function copyAnswer(msg, btn) {
+  const node = msg && msg.querySelector('.answer');
+  const text = node ? node.textContent : '';
+  if (!text) return;
+  const done = () => toast('已复制讲解内容');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (_) { toast('复制失败，请手动选择文本'); }
+  ta.remove();
+}
+function toggleRead(msg, btn) {
+  if (activeReadBtn === btn) { stopSpeech(); return; }
+  stopSpeech();
+  const node = msg.querySelector('.answer');
+  const text = node ? node.textContent.replace(/\[W\d+\]/g, '') : '';
+  if (!text) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'zh-CN';
+  utter.rate = 1.0;
+  try {
+    const voices = speechSynthesis.getVoices() || [];
+    const zh = voices.find(v => /^zh[-_]CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+    if (zh) utter.voice = zh;
+  } catch (_) {}
+  utter.onend = () => {
+    if (activeReadBtn === btn) {
+      btn.classList.remove('on');
+      btn.textContent = '朗读';
+      activeReadBtn = null;
+      activeUtterance = null;
+    }
+  };
+  activeUtterance = utter;
+  activeReadBtn = btn;
+  btn.classList.add('on');
+  btn.textContent = '停止';
+  try { speechSynthesis.speak(utter); } catch (_) { stopSpeech(); }
+}
+function rateAnswer(msg, btn, rating) {
+  if (!msg) return;
+  msg.dataset.fb = rating;
+  msg.querySelectorAll('.act[data-act="good"], .act[data-act="bad"]').forEach(b => {
+    b.classList.toggle('on', b.dataset.act === rating);
+  });
+  const answerNode = msg.querySelector('.answer');
+  const prev = msg.previousElementSibling;
+  let question = msg.dataset.q || '';
+  if (!question && prev && prev.classList.contains('user')) {
+    const pb = prev.querySelector('.bubble');
+    question = (pb ? pb.textContent : prev.textContent).trim().slice(0, 100);
+  }
+  fetch('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      rating: rating === 'good' ? 'up' : 'down',
+      question,
+      answer: answerNode ? answerNode.textContent.slice(0, 800) : '',
+      intent: msg.dataset.intent || '',
+      citations: (msg.dataset.cites || '').split(',').filter(Boolean),
+      style: currentStyle,
+    }),
+  }).catch(() => {});
+  toast(rating === 'up' ? '感谢反馈 · 已记录这次讲解' : '已记录 · 我们会继续改进讲解');
+}
+function regenerate(act) {
+  if (busy) return;
+  const msg = act.closest('.msg');
+  if (!msg) return;
+  const q = msg.dataset.q;
+  if (!q) { toast('这条回答暂不支持重新生成'); return; }
+  const image = msg._image || null;
+  stopSpeech();
+  msg.remove();
+  if (chatHistory.length && chatHistory[chatHistory.length - 1].message === q) chatHistory.pop();
+  send(q, { image, silentUser: true, keepInput: true });
+}
+function stopGeneration() {
+  if (!busy) return;
+  epoch++;
+  if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} abortCtrl = null; }
+  if (activeBot) {
+    activeBot.trace.finish(false);
+    if (!activeBot.answer.textContent) activeBot.answer.textContent = '（已停止生成）';
+    activeBot = null;
+  }
+  busy = false;
+  sendBtn.disabled = false;
+  photoBtn.disabled = false;
+  document.body.classList.remove('busy');
+  side.classList.remove('thinking');
+  log.setAttribute('aria-busy', 'false');
+  toast('已停止生成');
+}
+function exportConversation() {
+  const msgs = stream.querySelectorAll('.msg');
+  if (!msgs.length) { toast('还没有对话可以导出'); return; }
+  const lines = ['# 馆语 GUANYU · 大连博物馆参观对话', ''];
+  msgs.forEach(m => {
+    const isUser = m.classList.contains('user');
+    const node = isUser ? m.querySelector('.bubble') : m.querySelector('.answer');
+    const text = node ? node.textContent.trim() : '';
+    if (!text) return;
+    lines.push('**' + (isUser ? '观众' : '馆语') + '**：' + text.replace(/\n/g, '\n\n'), '');
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '馆语-大连博物馆参观笔记.md';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('已导出为 Markdown 笔记');
+}
+
+/* ---------- session history (localStorage) ---------- */
+const SESS_KEY = 'guanyu.sessions.v1';
+const SESS_MAX = 12;
+function loadSessions() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESS_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter(s => s && s.id && typeof s.html === 'string') : [];
+  } catch (_) { return []; }
+}
+function saveSessions() {
+  try { localStorage.setItem(SESS_KEY, JSON.stringify(sessions)); return; } catch (_) {}
+  while (sessions.length > 1) {
+    sessions.pop();
+    try { localStorage.setItem(SESS_KEY, JSON.stringify(sessions)); return; } catch (_) {}
+  }
+}
+function snapshotStream() {
+  const clone = stream.cloneNode(true);
+  clone.querySelectorAll('img').forEach(img => img.removeAttribute('src'));
+  clone.querySelectorAll('.typing').forEach(n => n.classList.remove('typing'));
+  return clone.innerHTML;
+}
+function persistSession() {
+  if (!stream.querySelector('.msg.user')) return;
+  const firstUser = stream.querySelector('.msg.user .bubble');
+  const title = ((firstUser ? firstUser.textContent : '展品照片提问') || '').trim().replace(/\s+/g, ' ').slice(0, 26) || '展品照片提问';
+  let s = sessions.find(x => x.id === currentSessionId);
+  if (!s) {
+    currentSessionId = 's' + Date.now().toString(36);
+    s = { id: currentSessionId };
+  }
+  s.title = title;
+  s.html = snapshotStream();
+  s.history = chatHistory.slice();
+  s.ts = Date.now();
+  sessions = [s, ...sessions.filter(x => x.id !== s.id)].slice(0, SESS_MAX);
+  saveSessions();
+  renderSessions();
+}
+function renderSessions() {
+  if (!sessionsBox) return;
+  sessionsBox.textContent = '';
+  if (!sessions.length) {
+    sessionsBox.appendChild(el('div', 'session-empty', '还没有历史对话'));
+    return;
+  }
+  sessions.forEach(s => {
+    const row = el('div', 'session' + (s.id === currentSessionId ? ' active' : ''));
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 's-open';
+    open.textContent = s.title || '未命名对话';
+    open.title = s.title || '';
+    open.addEventListener('click', () => loadSession(s.id));
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 's-del';
+    del.textContent = '×';
+    del.title = '删除这段对话';
+    del.setAttribute('aria-label', '删除这段对话');
+    del.addEventListener('click', e => { e.stopPropagation(); deleteSession(s.id); });
+    row.append(open, del);
+    sessionsBox.appendChild(row);
+  });
+}
+function resetConversation() {
+  epoch++;
+  if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} abortCtrl = null; }
+  busy = false;
+  activeBot = null;
+  sendBtn.disabled = false;
+  photoBtn.disabled = false;
+  document.body.classList.remove('busy');
+  side.classList.remove('thinking');
+  log.setAttribute('aria-busy', 'false');
+  stream.innerHTML = INTRO_HTML;
+  log.classList.add('empty');
+  clearImage();
+  stopSpeech();
+  chatHistory = [];
+  currentSessionId = null;
+  const statNode = document.getElementById('stat-ex');
+  if (statNode) statNode.dataset.count = String(exCount);
+  animateStats();
+  document.querySelectorAll('.agent.lit').forEach(a => a.classList.remove('lit'));
+  input.value = '';
+  autosize();
+  input.focus();
+  log.scrollTop = 0;
+  renderSessions();
+}
+function loadSession(id) {
+  const s = sessions.find(x => x.id === id);
+  if (!s) return;
+  epoch++;
+  if (abortCtrl) { try { abortCtrl.abort(); } catch (_) {} abortCtrl = null; }
+  busy = false;
+  activeBot = null;
+  sendBtn.disabled = false;
+  photoBtn.disabled = false;
+  document.body.classList.remove('busy');
+  side.classList.remove('thinking');
+  log.setAttribute('aria-busy', 'false');
+  stopSpeech();
+  currentSessionId = id;
+  stream.innerHTML = s.html;
+  chatHistory = (s.history || []).slice();
+  log.classList.remove('empty');
+  log.scrollTop = 0;
+  clearImage();
+  renderSessions();
+  closeSide();
+  document.querySelectorAll('.agent.lit').forEach(a => a.classList.remove('lit'));
+  const bots = stream.querySelectorAll('.msg.bot');
+  if (bots.length) {
+    const intent = bots[bots.length - 1].dataset.intent;
+    if (intent) lightAgents(intent);
+  }
+}
+function deleteSession(id) {
+  sessions = sessions.filter(x => x.id !== id);
+  saveSessions();
+  if (currentSessionId === id) resetConversation();
+  else renderSessions();
+}
+
+/* ---------- send ---------- */
+async function send(raw, opts) {
+  opts = opts || {};
   const text = (raw || '').trim();
-  const image = pendingImage;
+  const image = Object.prototype.hasOwnProperty.call(opts, 'image') ? opts.image : pendingImage;
   if ((!text && !image) || busy) return;
   const effective = text || '请讲讲照片里的展品';
   const ticket = ++epoch;
@@ -1789,13 +2327,18 @@ async function send(raw) {
   if (intro) intro.remove();
   stream.querySelectorAll('.agent.lit').forEach(a => a.classList.remove('lit'));
 
-  addUser(text || '请讲讲照片里的展品', image ? image.dataUrl : null);
-  input.value = '';
-  autosize();
-  clearImage();
+  if (!opts.silentUser) addUser(text || '请讲讲照片里的展品', image ? image.dataUrl : null);
+  if (!opts.keepInput) {
+    input.value = '';
+    autosize();
+    clearImage();
+  }
   stopSpeech();
+  closeSide();
 
   const bot = addBot();
+  bot.msg._image = image;
+  activeBot = bot;
   const trace = bot.trace;
   const history = chatHistory.slice(-3);
   scrollBottom();
@@ -1846,8 +2389,11 @@ async function send(raw) {
       enhanceAnswer(bot.answer, final);
       appendSources(bot, final);
       appendMeta(bot, final);
+      appendActions(bot, final, effective);
+      appendFollowups(bot, final);
       chatHistory.push({ message: effective, answer: (final.answer || '').slice(0, 600) });
       if (chatHistory.length > 4) chatHistory.shift();
+      persistSession();
       scrollBottom();
     });
   } catch (err) {
@@ -1861,6 +2407,7 @@ async function send(raw) {
   } finally {
     if (ticket === epoch) {
       busy = false;
+      activeBot = null;
       sendBtn.disabled = false;
       photoBtn.disabled = false;
       document.body.classList.remove('busy');
@@ -1886,37 +2433,71 @@ input.addEventListener('keydown', e => {
 
 stream.addEventListener('click', e => {
   const chip = e.target.closest('.chip');
-  if (!chip) return;
-  if (chip.dataset.vision != null) {
-    if (!busy) photoInput.click();
+  if (chip) {
+    if (chip.dataset.vision != null) {
+      if (!busy) photoInput.click();
+      return;
+    }
+    send(chip.dataset.q);
     return;
   }
-  send(chip.dataset.q);
+  const follow = e.target.closest('.followup, .vc-alt');
+  if (follow) { send(follow.dataset.q); return; }
+  const exBtn = e.target.closest('[data-ex]');
+  if (exBtn) { openExhibit(exBtn.dataset.ex); return; }
+  const traceHead = e.target.closest('.trace-head');
+  if (traceHead) {
+    const tr = traceHead.closest('.trace');
+    if (!tr) return;
+    tr.dataset.touched = '1';
+    tr.classList.toggle('open');
+    traceHead.setAttribute('aria-expanded', tr.classList.contains('open') ? 'true' : 'false');
+    return;
+  }
+  const act = e.target.closest('.act');
+  if (act) {
+    const msg = act.closest('.msg');
+    const kind = act.dataset.act;
+    if (kind === 'copy') copyAnswer(msg, act);
+    else if (kind === 'read') toggleRead(msg, act);
+    else if (kind === 'regen') regenerate(act);
+    else if (kind === 'good' || kind === 'bad') rateAnswer(msg, act, kind);
+  }
 });
 
 resetBtn.addEventListener('click', () => {
-  epoch++;
-  busy = false;
-  sendBtn.disabled = false;
-  photoBtn.disabled = false;
-  document.body.classList.remove('busy');
-  side.classList.remove('thinking');
-  log.setAttribute('aria-busy', 'false');
-  stream.innerHTML = INTRO_HTML;
-  log.classList.add('empty');
-  clearImage();
-  stopSpeech();
-  chatHistory = [];
-  if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
-  const statNode = document.getElementById('stat-ex');
-  if (statNode) statNode.dataset.count = String(exCount);
-  animateStats();
-  document.querySelectorAll('.agent.lit').forEach(a => a.classList.remove('lit'));
-  input.value = '';
-  autosize();
-  input.focus();
-  log.scrollTop = 0;
+  persistSession();
+  resetConversation();
 });
+exportBtn.addEventListener('click', exportConversation);
+stopBtn.addEventListener('click', stopGeneration);
+menuBtn.addEventListener('click', () => {
+  if (side.classList.contains('open')) closeSide();
+  else openSide();
+});
+sideMask.addEventListener('click', closeSide);
+sheetMask.addEventListener('click', closeSheet);
+document.getElementById('sheet-close').addEventListener('click', closeSheet);
+['sheet-ask', 'sheet-kid'].forEach(id => {
+  const b = document.getElementById(id);
+  b.addEventListener('click', () => {
+    const q = b.dataset.q;
+    closeSheet();
+    if (q) send(q);
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSheet(); closeSide(); return; }
+  const active = document.activeElement;
+  const typing = active && (/^(INPUT|TEXTAREA)$/.test(active.tagName) || active.isContentEditable);
+  if (!typing && !busy && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) {
+    e.preventDefault();
+    input.focus();
+  }
+});
+
+sessions = loadSessions();
+renderSessions();
 
 if (finePointer) input.focus();
 setTimeout(animateStats, 700);

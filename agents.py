@@ -102,11 +102,32 @@ def _final(intent, answer, citations, web, profile, llm_used, effective, web_err
         "web_error": web_error,
         "effective_style": effective,
         "vision": vision,
+        "followups": _followups(intent, citations),
     }
 
 
 def _citations(exhibits):
     return [{"id": ex["id"], "name": ex["name"]} for ex in exhibits]
+
+
+def _followups(intent, citations):
+    ids = [c.get("id") for c in citations if c.get("id")]
+    ex = rag.EX_BY_ID.get(ids[0]) if ids else None
+    tips = []
+    if intent == "route":
+        tips = ["带小学生怎么逛？", "近代大连展厅有哪七个单元？", "雕光镂影皮影展在哪里？"]
+    elif intent == "create":
+        if ex:
+            tips.append("把「%s」讲给成人听" % ex["name"])
+        tips += ["「时光圆舞曲」钟表展有什么看点？", "刘长春的皮箱是怎么一回事？"]
+    else:
+        if ex:
+            order = ex.get("order", 0)
+            nxt = next((e for e in rag.EXHIBITS if e.get("order") == order + 1), None)
+            if nxt:
+                tips.append("「%s」讲一讲" % nxt["name"])
+        tips += ["90分钟怎么逛？", "带小学生看刘长春的皮箱怎么讲？"]
+    return tips[:3]
 
 
 _NOISE = (

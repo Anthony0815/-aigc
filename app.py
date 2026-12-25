@@ -75,6 +75,35 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if self.path == "/api/feedback":
+            length = int(self.headers.get("Content-Length", "0"))
+            try:
+                payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            except Exception:
+                self._send(400, {"error": "invalid json"})
+                return
+            if not isinstance(payload, dict):
+                self._send(400, {"error": "invalid payload"})
+                return
+            raw_cites = payload.get("citations") if isinstance(payload.get("citations"), list) else []
+            cites = [str(c.get("id") if isinstance(c, dict) else c)[:16] for c in raw_cites[:6]]
+            item = {
+                "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "rating": "up" if payload.get("rating") == "up" else "down",
+                "question": str(payload.get("question") or "")[:200],
+                "answer": str(payload.get("answer") or "")[:800],
+                "intent": str(payload.get("intent") or "")[:16],
+                "style": str(payload.get("style") or "")[:16],
+                "citations": cites,
+            }
+            try:
+                with open(ROOT / "data" / "feedback.jsonl", "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(item, ensure_ascii=False) + "\n")
+            except OSError:
+                self._send(500, {"ok": False, "error": "feedback store unavailable"})
+                return
+            self._send(200, {"ok": True})
+            return
         if self.path not in ("/api/chat", "/api/chat/stream"):
             self._send(404, {"error": "not found"})
             return

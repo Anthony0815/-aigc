@@ -4,3 +4,6 @@ __pycache__/
 馆语-源码.zip
 .vscode/
 .idea/
+
+# runtime feedback log
+data/feedback.jsonl
