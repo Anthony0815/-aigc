@@ -1,14 +1,14 @@
 [
-  {"question": "鲸鱼是鱼吗？", "expected": "E10"},
-  {"question": "黑露脊鲸有多重？", "expected": "E10"},
-  {"question": "恐龙和鸟类有关系吗？", "expected": "E05"},
-  {"question": "一窝鹦鹉嘴龙化石是镇馆之宝吗？", "expected": "E06"},
-  {"question": "东北虎有什么特征？", "expected": "E15"},
-  {"question": "热河生物群有什么化石？", "expected": "E08"},
-  {"question": "金刚石有多硬？", "expected": "E04"},
-  {"question": "库氏砗磲有多大？", "expected": "E14"},
-  {"question": "庄河陨石是什么时候陨落的？", "expected": "E03"},
-  {"question": "肯尼斯·贝林展厅展示了什么？", "expected": "E18"},
-  {"question": "湿地为什么被称为地球之肾？", "expected": "E16"},
-  {"question": "物种多样性展厅可以听到什么？", "expected": "E17"}
+  {"question": "旅顺口为什么被称为东方的直布罗陀？", "expected": "E03"},
+  {"question": "旅顺大屠杀持续了几天？", "expected": "E04"},
+  {"question": "达里尼是什么意思？", "expected": "E05"},
+  {"question": "满铁是哪一年接收大连港的？", "expected": "E06"},
+  {"question": "闯关东移民给大连带来了哪些文化？", "expected": "E07"},
+  {"question": "刘长春的皮箱是谁捐赠的？", "expected": "E10"},
+  {"question": "天德寺铁钟有多大？", "expected": "E11"},
+  {"question": "抗日放火团主要做了什么？", "expected": "E08"},
+  {"question": "特殊解放区指的是什么？", "expected": "E09"},
+  {"question": "雕光镂影展出了多少件皮影？", "expected": "E16"},
+  {"question": "时光圆舞曲钟表展在哪里展出？", "expected": "E17"},
+  {"question": "焦裕禄干部履历表是什么时候填写的？", "expected": "E14"}
 ]

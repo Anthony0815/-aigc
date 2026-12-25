@@ -62,5 +62,5 @@ def retrieve(query, k=3):
 
 
 if __name__ == "__main__":
-    for q, _ in [("鲸鱼是鱼吗", "E10"), ("黑露脊鲸有多重", "E10")]:
+    for q, _ in [("旅顺大屠杀持续了几天", "E04"), ("刘长春的皮箱是谁捐赠的", "E10")]:
         print(q, "->", [(e["id"], s) for e, s in retrieve(q, 3)])
