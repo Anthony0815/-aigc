@@ -16,5 +16,14 @@ set "LLM_VL_API_KEY="
 set "LLM_VL_MODEL=qwen2.5-vl-72b-instruct"
 if exist "%~dp0secret.local.bat" call "%~dp0secret.local.bat"
 
-py app.py
+rem 可选运行参数：start.bat 8080 或 start.bat 0.0.0.0 8080
+set "GUANYU_HOST=127.0.0.1"
+set "GUANYU_PORT=8765"
+if not "%~1"=="" set "GUANYU_PORT=%~1"
+if not "%~2"=="" (
+  set "GUANYU_HOST=%~1"
+  set "GUANYU_PORT=%~2"
+)
+
+py -3 app.py --host "%GUANYU_HOST%" --port "%GUANYU_PORT%"
 pause

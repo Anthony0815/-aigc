@@ -5,12 +5,29 @@ from pathlib import Path
 DATA_PATH = Path(__file__).resolve().parent / "data" / "exhibits.json"
 
 with open(DATA_PATH, encoding="utf-8") as f:
-    EXHIBITS = json.load(f)["exhibits"]
+    _DATA = json.load(f)
+
+META = _DATA.get("meta", {})
+EXHIBITS = _DATA["exhibits"]
 
 EX_BY_ID = {ex["id"]: ex for ex in EXHIBITS}
 
 _CJK = re.compile(r"[\u4e00-\u9fff]+")
 _LATIN = re.compile(r"[a-zA-Z0-9]+")
+
+# 常见口语别名。它们只用于召回，不会改变馆藏档案里的正式名称。
+ALIASES = {
+    "老爷车": "别克牌箱式汽车",
+    "别克": "别克牌箱式汽车",
+    "皮影展": "雕光镂影",
+    "钟表展": "时光圆舞曲",
+    "古董钟": "时光圆舞曲",
+    "刘长春皮箱": "刘长春",
+    "奥运皮箱": "刘长春",
+    "天德寺大钟": "天德寺铁钟",
+    "近代大连展": "近代大连",
+    "大连历史": "近代大连",
+}
 
 
 def _tokens(text):
@@ -33,14 +50,22 @@ def _doc_text(ex):
 _DOC_TOKENS = {ex["id"]: _tokens(_doc_text(ex)) for ex in EXHIBITS}
 
 
+def normalize_query(query):
+    """统一空白并加入口语别名，便于离线模式稳定召回。"""
+    query = re.sub(r"\s+", " ", str(query or "")).strip().lower()
+    additions = [formal for alias, formal in ALIASES.items() if alias in query]
+    return (query + " " + " ".join(additions)).strip()
+
+
 def score(query, ex):
-    q = query.lower()
+    q = normalize_query(query)
     s = 0.0
-    if ex["name"] in q:
-        s += 8.0
+    name = ex["name"].lower()
+    if name in q:
+        s += 12.0
     for tag in ex["tags"]:
         if tag.lower() in q:
-            s += 3.0
+            s += 4.0
     qt = _tokens(query)
     dt = _DOC_TOKENS[ex["id"]]
     if qt:
@@ -52,13 +77,39 @@ def score(query, ex):
         dch = {t for t in dt if len(t) == 1}
         if chars:
             s += len(chars & dch) / len(chars) * 1.5
-    return s
+    # 让“展厅/楼层”这类泛词的得分低于具体展项名和标签。
+    if ex["hall"].lower() in q:
+        s += 1.0
+    return round(s, 6)
 
 
 def retrieve(query, k=3):
+    query = str(query or "").strip()
+    if not query:
+        return []
+    explicit = re.search(r"\bE(\d{2})\b", query.upper())
     ranked = sorted(EXHIBITS, key=lambda ex: score(query, ex), reverse=True)
-    hits = [(ex, round(score(query, ex), 3)) for ex in ranked[:k]]
+    if explicit:
+        wanted = "E" + explicit.group(1)
+        ranked.sort(key=lambda ex: ex["id"] != wanted)
+    hits = [(ex, round(score(query, ex), 3)) for ex in ranked[:max(1, int(k or 3))]]
     return hits if hits and hits[0][1] > 0 else [(ranked[0], 0.0)]
+
+
+def explain(query, k=3):
+    """给 API 和调试页使用的可解释检索结果。"""
+    rows = []
+    for ex, value in retrieve(query, k):
+        q = normalize_query(query)
+        matched_tags = [tag for tag in ex.get("tags", []) if tag.lower() in q]
+        rows.append({
+            "id": ex["id"],
+            "name": ex["name"],
+            "hall": ex["hall"],
+            "score": value,
+            "matched_tags": matched_tags[:6],
+        })
+    return rows
 
 
 if __name__ == "__main__":

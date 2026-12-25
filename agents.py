@@ -102,6 +102,10 @@ def _final(intent, answer, citations, web, profile, llm_used, effective, web_err
         "web_error": web_error,
         "effective_style": effective,
         "vision": vision,
+        "evidence": "识图辅助 · 馆藏+联网" if vision and web else (
+            "识图辅助 · 馆藏" if vision else ("馆藏+联网" if web else "馆藏档案")
+        ),
+        "data_note": rag.META.get("note", ""),
         "followups": _followups(intent, citations),
     }
 
@@ -803,7 +807,9 @@ def _plan_route(profile):
             ex for ex in ordered
             if any(i in ex["tags"] or i in ex["name"] for i in interests)
         ]
-        candidates = matched or ordered
+        # 第一次来馆时保留场馆概览和基本陈列作为骨架，再插入兴趣展项。
+        anchors = [ex for ex in ordered if ex["id"] in ("E01", "E02")]
+        candidates = sorted({ex["id"]: ex for ex in anchors + matched}.values(), key=lambda ex: ex["order"]) or ordered
     else:
         candidates = ordered
 
@@ -826,6 +832,14 @@ def _route_text(profile, selected, used, web):
         lines.append("   看点：" + "；".join(ex["facts"][:2]))
     if minutes - used >= 10:
         lines.append("剩余约 %d 分钟，可在互动区自由体验。" % (minutes - used))
+    if selected:
+        floors = []
+        for ex in selected:
+            floor = ex["hall"].split("·", 1)[0]
+            if floor not in floors:
+                floors.append(floor)
+        if len(floors) > 1:
+            lines.append("动线提示：按楼层顺序参观，减少折返（%s）。" % " → ".join(floors))
     if web:
         lines.append("")
         lines.append("【网络参考 · 以馆方最新公告为准】")

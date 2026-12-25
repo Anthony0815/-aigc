@@ -59,6 +59,7 @@
 ├── rag.py              # 检索增强：CJK bigram 分词 + 馆藏向量匹配
 ├── search.py           # 联网检索：Bing HTML 爬取 + 缓存 + 域名过滤
 ├── eval.py             # 检索评测：Hit@1 / Hit@3 / MRR
+├── tests/test_core.py  # 核心回归测试（标准库 unittest）
 ├── start.bat           # 一键启动脚本（默认离线模式）
 ├── data/
 │   ├── exhibits.json   # 18 条大连博物馆展项档案
@@ -157,6 +158,20 @@ py app.py --host 0.0.0.0 --port 8080
 - **联网检索**：Bing 搜索结果页 HTML 解析，白名单域名加权，10 分钟缓存
 - **识图算法（离线）**：前端 Canvas 提取 12-bin 色相直方图、饱和度、亮度、边缘密度、暖色比例 → 后端加权评分 + softmax 置信度 → 匹配馆藏视觉档案
 - **识图算法（在线）**：Base64 Data URL 发送视觉语言模型 → 模型直接识别展品
+
+### API 与运行诊断
+
+服务启动后可访问 `GET /api` 查看接口清单，`GET /healthz` 返回版本、运行时长、馆藏数量、模型与视觉模型状态。
+`GET /api/exhibits/{id}` 可读取单件展项，`GET /api/search?q=关键词` 返回带命中标签的可解释离线检索结果。
+请求体有大小限制，错误 JSON 会返回明确的 4xx 响应；SSE 断开或模型超时会自动回退到规则回答。
+
+### 本地检查
+
+```bash
+py -3 -m unittest discover -s tests -v
+py -3 eval.py
+py -3 -m py_compile app.py agents.py llm.py rag.py search.py eval.py
+```
 
 ---
 

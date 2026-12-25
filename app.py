@@ -1,7 +1,10 @@
 import argparse
 import json
+import os
 import re
 import time
+import traceback
+import urllib.parse
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,6 +15,9 @@ import rag
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
+STARTED_AT = time.time()
+APP_VERSION = "1.0.0"
+MAX_BODY_BYTES = int(os.environ.get("GUANYU_MAX_BODY_BYTES", "8000000"))
 
 _IMAGE_DATA = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
 
@@ -47,8 +53,26 @@ def parse_history(raw):
     return out
 
 
+def _safe_json_body(handler):
+    """读取受限 JSON 请求体，避免错误 Content-Length 让线程直接崩溃。"""
+    try:
+        length = int(handler.headers.get("Content-Length", "0"))
+    except (TypeError, ValueError):
+        return None, "invalid content length"
+    if length < 0 or length > MAX_BODY_BYTES:
+        return None, "request body too large"
+    try:
+        raw = handler.rfile.read(length).decode("utf-8") if length else "{}"
+        payload = json.loads(raw or "{}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, "invalid json"
+    if not isinstance(payload, dict):
+        return None, "invalid payload"
+    return payload, None
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Guanyu/0.1"
+    server_version = "Guanyu/1.0"
 
     def log_message(self, fmt, *args):
         print("[%s] %s" % (self.log_date_time_string(), fmt % args))
@@ -61,35 +85,62 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "same-origin")
         self.end_headers()
         self.wfile.write(data)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Allow", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        path = urllib.parse.urlparse(self.path).path
+        if path in ("/", "/index.html"):
             self._send(200, (WEB / "index.html").read_text(encoding="utf-8"), "text/html; charset=utf-8")
-        elif self.path == "/api/exhibits":
-            self._send(200, {"exhibits": rag.EXHIBITS, "llm": llm.available(), "model": llm.MODEL})
-        elif self.path == "/healthz":
-            self._send(200, {"ok": True, "llm": llm.available(), "model": llm.MODEL})
+        elif path == "/api":
+            self._send(200, {
+                "name": "馆语 GUANYU", "version": APP_VERSION,
+                "endpoints": ["GET /api/exhibits", "GET /api/exhibits/{id}",
+                               "GET /api/search?q=", "POST /api/chat", "POST /api/chat/stream",
+                               "POST /api/feedback", "GET /healthz"],
+            })
+        elif path == "/api/exhibits":
+            self._send(200, {"exhibits": rag.EXHIBITS, "meta": rag.META,
+                             "llm": llm.available(), "model": llm.MODEL, "version": APP_VERSION})
+        elif path.startswith("/api/exhibits/"):
+            ex = rag.EX_BY_ID.get(path.rsplit("/", 1)[-1].upper())
+            if ex:
+                self._send(200, ex)
+            else:
+                self._send(404, {"error": "exhibit not found"})
+        elif path == "/api/search":
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0]
+            self._send(200, {"query": query, "results": rag.explain(query, 6)})
+        elif path == "/healthz":
+            self._send(200, {"ok": True, "version": APP_VERSION, "uptime_s": int(time.time() - STARTED_AT),
+                             "exhibits": len(rag.EXHIBITS), **llm.status()})
         else:
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
         if self.path == "/api/feedback":
-            length = int(self.headers.get("Content-Length", "0"))
-            try:
-                payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-            except Exception:
-                self._send(400, {"error": "invalid json"})
+            payload, error = _safe_json_body(self)
+            if error:
+                self._send(400, {"error": error})
                 return
-            if not isinstance(payload, dict):
-                self._send(400, {"error": "invalid payload"})
+            if payload.get("rating") not in ("up", "down"):
+                self._send(400, {"error": "rating must be up or down"})
                 return
             raw_cites = payload.get("citations") if isinstance(payload.get("citations"), list) else []
             cites = [str(c.get("id") if isinstance(c, dict) else c)[:16] for c in raw_cites[:6]]
             item = {
                 "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
-                "rating": "up" if payload.get("rating") == "up" else "down",
+                "rating": payload["rating"],
                 "question": str(payload.get("question") or "")[:200],
                 "answer": str(payload.get("answer") or "")[:800],
                 "intent": str(payload.get("intent") or "")[:16],
@@ -107,11 +158,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ("/api/chat", "/api/chat/stream"):
             self._send(404, {"error": "not found"})
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-        except Exception:
-            self._send(400, {"error": "invalid json"})
+        payload, error = _safe_json_body(self)
+        if error:
+            self._send(400, {"error": error})
             return
         message = (payload.get("message") or "").strip()
         image, image_error = parse_image(payload.get("image"))
@@ -122,6 +171,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": "message required"})
             return
         style = payload.get("style") or "auto"
+        if style not in agents.STYLE_LABELS:
+            self._send(400, {"error": "invalid style"})
+            return
         history = parse_history(payload.get("history"))
 
         if self.path == "/api/chat/stream":
@@ -129,7 +181,12 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         t0 = time.time()
-        result = agents.orchestrate(message, style, image=image, history=history)
+        try:
+            result = agents.orchestrate(message, style, image=image, history=history)
+        except Exception as exc:
+            traceback.print_exc()
+            self._send(500, {"error": "orchestration failed", "detail": str(exc)[:180]})
+            return
         result["elapsed_ms"] = int((time.time() - t0) * 1000)
         result["llm"] = llm.available()
         result["llm_error"] = llm.LAST_ERROR

@@ -49,6 +49,25 @@
   * { scrollbar-width: thin; scrollbar-color: rgba(201, 166, 104, .22) transparent; }
   button { font-family: inherit; }
   :focus-visible { outline: 1px solid var(--brass-line-2); outline-offset: 3px; }
+  /* 展陈层次：以低对比网格和玻璃材质建立空间感，避免视觉噪声盖住内容。 */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .22;
+    background-image: linear-gradient(rgba(201,166,104,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,166,104,.028) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.7), transparent 78%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 61; pointer-events: none;
+    border: 1px solid rgba(236,215,164,.035); box-shadow: inset 0 0 100px rgba(0,0,0,.28);
+  }
+  .intro, .msg.bot, .dock-inner { position: relative; }
+  .intro::before, .msg.bot::before {
+    content: ""; position: absolute; left: -18px; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(180deg, transparent, rgba(201,166,104,.22), transparent);
+    transform: scaleY(0); transform-origin: top; animation: revealLine .9s .2s cubic-bezier(.19,1,.22,1) forwards;
+  }
+  .msg.bot::before { left: -10px; opacity: .7; animation-delay: .12s; }
 
   /* ---------- atmosphere ---------- */
   .atmo { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -437,6 +456,8 @@
     max-width: min(780px, 96%);
     border-left: 1px solid var(--brass-line-2);
     padding: 3px 0 3px 20px;
+    background: linear-gradient(90deg, rgba(127,176,189,.035), transparent 58%);
+    border-radius: 0 18px 18px 0;
   }
   .answer {
     font-size: 14.5px; line-height: 1.95; letter-spacing: .03em;
@@ -455,8 +476,10 @@
     border: 1px solid var(--brass-line); border-radius: 10px;
     background: rgba(6, 20, 27, .52);
     backdrop-filter: blur(8px);
-    transition: border-color .3s;
+    box-shadow: 0 12px 30px rgba(0,0,0,.12), inset 0 1px rgba(236,215,164,.025);
+    transition: border-color .3s, transform .3s, box-shadow .3s;
   }
+  .trace:hover { transform: translateX(2px); box-shadow: 0 14px 34px rgba(0,0,0,.2), inset 0 1px rgba(236,215,164,.05); }
   .trace.open { width: 100%; }
   .trace.done .t-ic { color: var(--brass-2); }
   .trace.failed { border-color: rgba(217, 154, 122, .3); }
@@ -586,7 +609,8 @@
     border: 1px solid var(--brass-line);
     background: rgba(6, 20, 27, .68);
     backdrop-filter: blur(14px);
-    transition: border-color .3s, box-shadow .3s;
+    box-shadow: 0 16px 42px rgba(0,0,0,.12), inset 0 1px rgba(236,215,164,.025);
+    transition: border-color .3s, box-shadow .3s, transform .3s;
   }
   .composer::after {
     content: ""; position: absolute; top: 0; left: 0; width: 34%; height: 1px;
@@ -595,7 +619,8 @@
   }
   .composer:focus-within, body.busy .composer { border-color: var(--brass-line-2); }
   .composer:focus-within {
-    box-shadow: 0 0 0 4px rgba(201, 166, 104, .05), 0 14px 44px rgba(0, 0, 0, .28);
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 4px rgba(201, 166, 104, .05), 0 18px 48px rgba(0, 0, 0, .3), inset 0 1px rgba(236,215,164,.1);
   }
   body.busy .composer {
     box-shadow: 0 0 0 4px rgba(201, 166, 104, .04), 0 0 34px rgba(201, 166, 104, .07);
@@ -736,16 +761,18 @@
     0%, 100% { box-shadow: 0 0 0 0 rgba(201, 166, 104, .25); }
     50% { box-shadow: 0 0 0 4px rgba(201, 166, 104, 0); }
   }
+  @keyframes revealLine { to { transform: scaleY(1); } }
 
   @media (prefers-reduced-motion: reduce) {
     .glow, .waves, .wave-glint, .agent, .exhibit, .kicker, .kicker::before, .line-in, .em,
     .intro .sub, .chip, .stats, .ornament, .msg, .source, .meta,
     .badge.online .dot, .side.thinking .agent .a-dot, .send:disabled::after,
     .trace.running .t-ic, .answer.typing::after, .progress i, .seal::after,
-    header::after, .o-slow, .o-mid, .o-needle, .composer::after { animation: none !important; }
+    header::after, .o-slow, .o-mid, .o-needle, .composer::after, .intro::before, .msg.bot::before { animation: none !important; }
     .line-in { transform: none; }
     .answer.typing::after { display: none; }
     #dust, .spot { display: none; }
+    .composer:focus-within, .trace:hover { transform: none; }
   }
   @media (max-width: 1240px) { .orbit { display: none; } }
   @media (max-width: 1280px) { .edge { display: none; } }
@@ -1784,16 +1811,17 @@ async function chatOnce(text, style, image, history) {
 }
 
 function typeInto(node, text, done) {
-  if (prefersReduced || !text || text.length > 1600) {
-    node.textContent = text;
+  if (!text) {
+    node.textContent = '';
     done();
     return;
   }
   node.classList.add('typing');
   node.textContent = '';
+  const step = Math.max(3, Math.ceil(text.length / 300));
   let i = 0;
   const timer = setInterval(() => {
-    i = Math.min(text.length, i + 3);
+    i = Math.min(text.length, i + step);
     node.textContent = text.slice(0, i);
     scrollBottom();
     if (i >= text.length) {
@@ -1893,6 +1921,7 @@ function appendMeta(bot, data) {
     off.title = String(data.web_error).slice(0, 160);
     meta.appendChild(off);
   }
+  if (data.evidence) meta.appendChild(el('span', null, '依据 · ' + data.evidence));
   bot.bubble.appendChild(meta);
 }
 
