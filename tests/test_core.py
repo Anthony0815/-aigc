@@ -36,6 +36,15 @@ class CoreTests(unittest.TestCase):
         self.assertIn("E10", {c["id"] for c in result["citations"]})
         self.assertTrue(result["answer"])
 
+    def test_web_queries_use_clean_topic(self):
+        ex4 = rag.EX_BY_ID["E04"]
+        msg = "旅顺大屠杀持续了几天？"
+        must = agents._core_term(msg, ex4)
+        self.assertEqual(must, "旅顺大屠杀")
+        self.assertEqual(agents._web_queries(msg, ex4, must=must)[0], "旅顺大屠杀")
+        ex10 = rag.EX_BY_ID["E10"]
+        self.assertEqual(agents._core_term("带小学生看刘长春的皮箱怎么讲", ex10), "刘长春")
+
 
 if __name__ == "__main__":
     unittest.main()

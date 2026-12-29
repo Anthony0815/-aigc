@@ -160,8 +160,12 @@ def _web_query(message, ex):
     tags = ex.get("tags", [])
     matched = [t for t in tags if t in message]
     rest = [t for t in tags if t not in matched and len(t) >= 2]
+    terms = [
+        t for t in _terms(message)
+        if t in matched or not any(t != m and m in t for m in matched)
+    ]
     parts = []
-    for t in matched + _terms(message) + [ex["name"]] + rest:
+    for t in matched + terms + [ex["name"]] + rest:
         if t not in parts:
             parts.append(t)
     return " ".join(parts[:6]) or message
@@ -169,13 +173,13 @@ def _web_query(message, ex):
 
 def _core_term(message, ex):
     tags = ex.get("tags", [])
-    for tag in reversed(tags):
+    for tag in tags:
         if tag and tag in message:
             return tag
     hits = [k for k in INTEREST_KEYS if k in message]
     if hits:
         return max(hits, key=len)
-    for tag in reversed(tags):
+    for tag in tags:
         if tag and len(tag) >= 2 and tag in ex.get("name", ""):
             return tag
     return ""
@@ -192,48 +196,48 @@ _GENERIC_TAGS = {
 }
 
 
-def _web_queries(message, ex, intent="qa", vision=False):
+def _web_queries(message, ex, intent="qa", vision=False, must=""):
     tags = ex.get("tags", [])
+    matched = [t for t in tags if t in message]
+    specific = [t for t in matched if t not in _GENERIC_TAGS]
     if vision:
         topic = _vision_topic(ex)
-        general = " ".join(([topic] + [t for t in tags if t != topic][:3])[:5])
         hint = "科普 讲解" if intent == "create" else "科普"
-        spec = '"%s" %s' % (topic, hint)
-        return [spec, general] if general != spec else [spec]
-    matched = [t for t in tags if t in message]
-    terms = _terms(message)
-    specific = [t for t in matched if t not in _GENERIC_TAGS]
-    if len(specific) >= 2:
-        topic = "".join(specific[:2])
-    elif len(matched) >= 2:
-        topic = "".join(matched[:2])
-    elif matched:
-        topic = ""
-        for cand in terms + matched:
-            if matched[0] in cand and len(cand) > len(topic):
-                topic = cand
-        topic = topic or matched[0]
+        general = " ".join(([topic] + [t for t in tags if t != topic][:3])[:5])
     else:
-        topic = ex["name"]
-    if intent == "create":
-        hint = "科普 讲解"
-    elif any(k in message for k in ("为什么", "原因")):
-        hint = "原因"
-    elif "是什么" in message or "什么是" in message:
-        hint = "是什么"
-    elif "怎么" in message:
-        hint = "原理"
-    else:
-        hint = "科普"
-    specific = '"%s" %s' % (topic, hint)
-    general = _web_query(message, ex)
-    return [specific, general] if general != specific else [specific]
+        if must:
+            topic = must
+        elif specific:
+            topic = specific[0]
+        elif matched:
+            topic = matched[0]
+        else:
+            topic = ex["name"]
+        if intent == "create":
+            hint = "科普 讲解"
+        elif any(k in message for k in ("为什么", "原因")):
+            hint = "原因"
+        elif "是什么" in message or "什么是" in message:
+            hint = "是什么"
+        elif "怎么" in message:
+            hint = "原理"
+        else:
+            hint = "科普"
+        general = _web_query(message, ex)
+    queries = []
+    for q in (topic, '"%s" %s' % (topic, hint), general):
+        q = (q or "").strip()
+        if q and q not in queries:
+            queries.append(q)
+    return queries
 
 
 def _web_stage(queries, limit=3, must=None):
     if isinstance(queries, str):
         queries = [queries]
     queries = [q for q in queries if q]
+    if must and must not in queries:
+        queries.append(must)
     yield _stage(
         "web", "联网检索公开资料", "run",
         "正在 %d 路检索 · %s" % (len(queries), queries[0] if queries else "—"),
@@ -260,9 +264,9 @@ def _web_stage(queries, limit=3, must=None):
         )
     else:
         if must:
-            detail = "未找到与「%s」直接相关的公开资料 · 已回退馆藏" % must
+            detail = "网络上暂无「%s」的可靠公开资料 · 已用馆藏档案回答" % must
         else:
-            detail = "本次联网检索不可用 · 已回退馆藏资料"
+            detail = "本次联网检索不可用 · 已用馆藏档案回答"
         yield _stage(
             "web", "联网检索公开资料", "warn", detail,
             ["网络异常或暂无相关结果"],
@@ -625,7 +629,7 @@ def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, im
     if not must and vision:
         must = _vision_topic(hits[0][0])
     web = yield from _web_stage(
-        _web_queries(message, hits[0][0], vision=bool(vision)),
+        _web_queries(message, hits[0][0], vision=bool(vision), must=must),
         must=must or None,
     )
     web_error = "" if web else (search.LAST_ERROR or "no relevant results")
@@ -772,7 +776,7 @@ def _create_flow(message, profile, style, effective, forced_ex=None, vision=None
     if not must and vision:
         must = _vision_topic(ex)
     web = yield from _web_stage(
-        _web_queries(message, ex, "create", vision=bool(vision)),
+        _web_queries(message, ex, "create", vision=bool(vision), must=must),
         must=must or None,
     )
     web_error = "" if web else (search.LAST_ERROR or "no relevant results")

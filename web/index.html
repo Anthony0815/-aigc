@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#06161e">
-<title>馆语 GUANYU · 大连博物馆智慧导览</title>
+<title>馆语 GUANYU · 大连博物馆智慧导览 · 第三版</title>
 <style>
   :root {
     --ink-0: #030c11;
@@ -1098,6 +1098,309 @@
     .sheet-foot { flex-direction: column; }
     .sheet-foot button.ghost-b { flex: 1; }
   }
+  /* ---------- second edition visual system ---------- */
+  :root {
+    --ink-0: #061016;
+    --ink-1: #0a1d25;
+    --ink-2: #112d35;
+    --paper: #f8f1e5;
+    --paper-2: #d9e2de;
+    --muted: #9bb0b0;
+    --faint: #678187;
+    --brass: #d6ad69;
+    --brass-2: #f1d99f;
+    --brass-line: rgba(214, 173, 105, .2);
+    --brass-line-2: rgba(214, 173, 105, .45);
+    --sea: #88c4ca;
+  }
+  body {
+    background:
+      radial-gradient(850px 560px at 76% -12%, rgba(55, 127, 137, .34), transparent 66%),
+      radial-gradient(760px 520px at 4% 100%, rgba(30, 86, 95, .28), transparent 70%),
+      linear-gradient(145deg, #102d36 0%, var(--ink-1) 45%, #050e13 100%);
+  }
+  body::before { opacity: .16; background-size: 84px 84px; }
+  body::after { box-shadow: inset 0 0 140px rgba(0,0,0,.32); }
+  header {
+    min-height: 76px; padding: 16px clamp(20px, 3vw, 42px);
+    border-bottom-color: rgba(214,173,105,.25);
+    background: linear-gradient(180deg, rgba(5,15,20,.82), rgba(5,15,20,.42));
+    box-shadow: 0 16px 42px rgba(0,0,0,.16);
+  }
+  .seal {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(145deg, rgba(214,173,105,.16), rgba(7,24,30,.28));
+    box-shadow: inset 0 0 0 3px rgba(10,29,37,.9), inset 0 0 0 4px rgba(214,173,105,.26), 0 8px 28px rgba(0,0,0,.18);
+  }
+  .brand h1 { font-size: 21px; letter-spacing: .34em; }
+  .brand p { margin-top: 6px; color: rgba(155,176,176,.82); }
+  .top-right { gap: 10px; }
+  .build-tag {
+    display: inline-flex; align-items: center; height: 25px; padding: 0 10px;
+    border: 1px solid rgba(136,196,202,.24); border-radius: 999px;
+    background: rgba(136,196,202,.07); color: var(--sea);
+    font: 8px/1 var(--latin); letter-spacing: .18em; white-space: nowrap;
+  }
+  .badge { background: rgba(214,173,105,.08); }
+  .ghost { border-radius: 10px; }
+  main { background: linear-gradient(90deg, rgba(3,14,18,.18), transparent 25%, transparent 75%, rgba(3,14,18,.12)); }
+  .side {
+    width: 304px; padding: 24px 18px 24px 34px;
+    background: linear-gradient(180deg, rgba(8,29,36,.66), rgba(5,18,24,.38));
+    border-right-color: rgba(214,173,105,.22);
+    box-shadow: 14px 0 46px rgba(0,0,0,.1);
+    backdrop-filter: blur(18px);
+  }
+  .side-head { letter-spacing: .22em; color: var(--paper); }
+  .agents { gap: 5px; }
+  .agent {
+    min-height: 56px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(255,255,255,.018);
+  }
+  .agent:hover { border-color: rgba(214,173,105,.18); background: rgba(214,173,105,.06); }
+  .agent.lit { background: linear-gradient(100deg, rgba(214,173,105,.13), rgba(214,173,105,.035)); }
+  .a-txt b { font-size: 13px; letter-spacing: .11em; }
+  .side-sessions { display: grid; gap: 4px; }
+  .side-head.idx { margin-top: 30px; }
+  .exhibit { padding: 12px 10px 12px 14px; border-radius: 0 12px 12px 0; }
+  .exhibit:hover, .exhibit.active { background: linear-gradient(90deg, rgba(214,173,105,.1), rgba(214,173,105,.025)); }
+  .ex-name { font-size: 14px; letter-spacing: .07em; }
+  .stage { background: radial-gradient(720px 500px at 58% 38%, rgba(136,196,202,.04), transparent 72%); }
+  #log { padding: clamp(28px, 4vw, 54px) clamp(20px, 5vw, 74px) 14px; }
+  #stream { max-width: 960px; }
+  .intro {
+    margin-bottom: 34px; padding: clamp(30px, 4vw, 48px) clamp(24px, 4vw, 48px) 30px;
+    border: 1px solid rgba(214,173,105,.22); border-radius: 24px;
+    background:
+      linear-gradient(135deg, rgba(13,44,52,.72), rgba(7,24,31,.58)),
+      radial-gradient(420px 300px at 92% 12%, rgba(214,173,105,.1), transparent 72%);
+    box-shadow: 0 24px 70px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.04);
+    overflow: hidden;
+  }
+  .intro::after {
+    content: "01"; position: absolute; right: 34px; bottom: -22px;
+    color: rgba(214,173,105,.07); font: 130px/.8 var(--latin); letter-spacing: -.08em; pointer-events: none;
+  }
+  .kicker {
+    width: max-content; margin-bottom: 24px; padding: 7px 11px;
+    border: 1px solid rgba(214,173,105,.28); border-radius: 999px;
+    background: rgba(214,173,105,.08); font-size: 9px; letter-spacing: .28em;
+  }
+  .kicker::before { display: none; }
+  .intro h2 { max-width: 680px; font-size: clamp(32px, 4vw, 52px); line-height: 1.34; letter-spacing: .045em; }
+  .em { text-shadow: 0 0 28px rgba(214,173,105,.18); }
+  .intro .sub { max-width: 690px; margin-top: 22px; font-size: 13px; line-height: 2; color: rgba(217,226,222,.74); }
+  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 28px; max-width: 720px; }
+  .chip {
+    min-height: 74px; flex: initial; padding: 14px 42px 13px 16px; border-radius: 14px;
+    background: rgba(4,17,23,.35); border-color: rgba(214,173,105,.18);
+    box-shadow: inset 0 1px rgba(255,255,255,.025); text-align: left;
+  }
+  .chip::before { left: 0; width: 3px; border-radius: 14px; background: var(--brass); }
+  .chip::after { right: 16px; }
+  .chip b { font-size: 13px; letter-spacing: .04em; }
+  .chip span { margin-top: 7px; font-size: 8px; letter-spacing: .16em; }
+  .chip:hover { transform: translateY(-3px); border-color: rgba(214,173,105,.42); background: rgba(214,173,105,.08); box-shadow: 0 10px 26px rgba(0,0,0,.16); }
+  .stats {
+    width: max-content; max-width: 100%; margin-top: 28px; padding: 12px 16px;
+    border: 1px solid rgba(136,196,202,.16); border-radius: 14px;
+    background: rgba(136,196,202,.045); gap: 0;
+  }
+  .stat { padding-right: 20px; }
+  .stat + .stat { padding-left: 20px; }
+  .stat b { font-size: 22px; }
+  .stat span { font-size: 8px; letter-spacing: .12em; }
+  .ornament { margin-top: 26px; color: rgba(214,173,105,.52); }
+  .orbit { right: -24px; top: -28px; opacity: .42; }
+  .msg { margin-bottom: 34px; }
+  .msg.user .bubble { max-width: min(70%, 620px); background: linear-gradient(135deg, rgba(214,173,105,.18), rgba(214,173,105,.08)); border-color: rgba(214,173,105,.28); border-radius: 16px 16px 4px 16px; }
+  .msg.bot .bubble { max-width: min(86%, 780px); border-radius: 4px 18px 18px 18px; background: rgba(9,30,37,.64); border-color: rgba(136,196,202,.16); box-shadow: 0 16px 36px rgba(0,0,0,.12); }
+  .trace { border-radius: 14px; background: rgba(4,17,23,.34); border-color: rgba(136,196,202,.14); }
+  .dock {
+    padding: 10px clamp(20px, 5vw, 74px) 22px;
+    background: linear-gradient(180deg, rgba(7,24,31,0), rgba(5,16,22,.44));
+  }
+  .dock-inner { max-width: 960px; }
+  .stylebar { padding: 5px 8px; border: 1px solid rgba(136,196,202,.16); border-radius: 999px; background: rgba(5,20,26,.42); }
+  .style-chip { border-radius: 999px; padding: 6px 12px; }
+  .style-chip.active { background: rgba(214,173,105,.18); border-color: rgba(214,173,105,.32); }
+  .composer {
+    min-height: 66px; padding: 10px 10px 10px 16px; border-radius: 18px;
+    border-color: rgba(214,173,105,.25);
+    background: linear-gradient(140deg, rgba(12,39,46,.9), rgba(6,21,28,.78));
+    box-shadow: 0 18px 48px rgba(0,0,0,.23), inset 0 1px rgba(255,255,255,.045);
+  }
+  .composer:focus-within { box-shadow: 0 18px 52px rgba(0,0,0,.26), 0 0 0 4px rgba(214,173,105,.07), inset 0 1px rgba(255,255,255,.055); }
+  .composer-seal { width: 34px; height: 34px; border-radius: 10px; background: rgba(214,173,105,.12); }
+  #input { font-size: 13px; }
+  .photo-btn { width: 38px; height: 38px; border-radius: 11px; }
+  .send { width: 40px; height: 40px; border-radius: 12px; }
+  .hint { margin-top: 9px; color: rgba(155,176,176,.72); }
+  .preview-strip { border-radius: 14px; background: rgba(5,20,26,.7); }
+  @media (max-width: 1080px) { .side { width: 272px; padding-left: 24px; } }
+  @media (max-width: 960px) {
+    header { min-height: 68px; padding: 12px 18px; }
+    .build-tag { display: none; }
+    #log { padding-top: 26px; }
+    .intro { border-radius: 20px; }
+    .dock { padding-left: 22px; padding-right: 22px; }
+  }
+  @media (max-width: 640px) {
+    .intro { padding: 26px 18px 22px; border-radius: 18px; }
+    .intro::after { right: 14px; bottom: -10px; font-size: 90px; }
+    .intro h2 { font-size: 30px; line-height: 1.42; }
+    .intro .sub { font-size: 12px; line-height: 1.85; }
+    .chips { grid-template-columns: 1fr; gap: 8px; margin-top: 22px; }
+    .chip { min-height: 66px; }
+    .stats { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 0; padding: 12px; }
+    .stat, .stat + .stat { padding: 0 10px; border-left: 0; }
+    .stat:nth-child(odd) { border-right: 1px solid rgba(136,196,202,.14); }
+    .stat b { font-size: 19px; }
+    .composer { border-radius: 15px; }
+    .style-note { display: none; }
+    .msg.user .bubble, .msg.bot .bubble { max-width: 94%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chip:hover { transform: none; }
+  }
+
+/* GUANYU / Museum Edition 03
+   Visual direction: Dalian coast, modern exhibition hall, archive labels.
+   Drop this block before the style closing tag in index.html. IDs and behavior remain unchanged. */
+:root {
+  --museum-night: #071a22;
+  --museum-deep: #0b2731;
+  --museum-sea: #75b9c1;
+  --museum-sea-bright: #a5d4d5;
+  --museum-sand: #d8b77a;
+  --museum-paper: #f6f0e4;
+  --museum-rule: rgba(165,212,213,.2);
+}
+body {
+  background:
+    radial-gradient(760px 540px at 84% -8%, rgba(79,154,163,.23), transparent 68%),
+    radial-gradient(900px 620px at 10% 104%, rgba(37,96,104,.25), transparent 72%),
+    linear-gradient(150deg, var(--museum-deep) 0%, var(--museum-night) 52%, #040d12 100%);
+}
+body::before { opacity:.09; background-size:96px 96px; }
+body::after { border-color:rgba(216,183,122,.07); box-shadow:inset 0 0 160px rgba(0,0,0,.42); }
+header {
+  min-height:82px; padding:16px clamp(22px,4vw,54px);
+  border-bottom:1px solid rgba(216,183,122,.26);
+  background:linear-gradient(180deg,rgba(3,15,20,.9),rgba(4,17,22,.62));
+  box-shadow:0 18px 55px rgba(0,0,0,.22);
+}
+header::before { content:"DALIAN MUSEUM / DIGITAL EXHIBITION"; position:absolute; left:clamp(22px,4vw,54px); bottom:4px; font:7px/1 Georgia,serif; letter-spacing:.3em; color:rgba(165,212,213,.34); pointer-events:none; }
+.seal { width:48px;height:48px;border-radius:4px; background:rgba(216,183,122,.08); box-shadow:inset 0 0 0 1px rgba(216,183,122,.5),inset 0 0 0 5px rgba(7,26,34,.85),0 12px 34px rgba(0,0,0,.22); }
+.seal::before { content:""; position:absolute; inset:7px; border:1px solid rgba(216,183,122,.24); pointer-events:none; }
+.brand h1 { font-size:22px; letter-spacing:.37em; }
+.brand p { color:rgba(165,212,213,.72); letter-spacing:.16em; }
+.build-tag { border-radius:3px; color:var(--museum-sea-bright); border-color:rgba(165,212,213,.3); background:rgba(117,185,193,.08); }
+.side { width:310px; padding:30px 20px 26px 36px; background:linear-gradient(180deg,rgba(6,28,36,.74),rgba(4,16,22,.4)); border-right:1px solid rgba(165,212,213,.16); }
+.side::before { content:"ARCHIVE / 01"; display:block; margin:0 0 28px; font:8px/1 Georgia,serif; letter-spacing:.3em; color:rgba(216,183,122,.56); }
+.side-head { color:var(--museum-paper); border-bottom-color:rgba(165,212,213,.18); }
+.agent { min-height:58px; padding:11px 13px; border-radius:3px; border-left:2px solid transparent; background:rgba(255,255,255,.012); }
+.agent:hover,.agent.lit { border-left-color:var(--museum-sand); border-color:rgba(216,183,122,.26); background:linear-gradient(90deg,rgba(216,183,122,.12),rgba(216,183,122,.025)); }
+.a-no,.ex-id { color:rgba(165,212,213,.52); }
+.a-dot { width:6px;height:6px; }
+.exhibit { border-radius:0; padding:13px 10px 13px 16px; border-left:2px solid transparent; }
+.exhibit:hover,.exhibit.active { border-left-color:var(--museum-sand); background:linear-gradient(90deg,rgba(216,183,122,.12),transparent); transform:translateX(3px); }
+.ex-name { letter-spacing:.06em; }
+.stage { background:radial-gradient(560px 420px at 68% 35%,rgba(117,185,193,.06),transparent 72%); }
+#log { padding-top:clamp(32px,5vw,64px); }
+#stream { max-width:1000px; }
+.intro { margin-bottom:38px; padding:clamp(34px,5vw,60px) clamp(26px,5vw,62px) 32px; border-radius:4px; border-color:rgba(216,183,122,.32); background:linear-gradient(135deg,rgba(11,44,53,.8),rgba(5,23,30,.72)); box-shadow:0 28px 90px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.05); }
+.intro::before { left:18px; top:20px; bottom:20px; width:1px; background:linear-gradient(180deg,transparent,var(--museum-sand),transparent); opacity:.7; transform:scaleY(1); animation:none; }
+.intro::after { content:"EXHIBITION  /  01"; right:26px; bottom:24px; color:rgba(165,212,213,.4); font:8px/1 Georgia,serif; letter-spacing:.35em; }
+.kicker { width:max-content; margin:0 0 28px; padding:8px 12px; border:1px solid rgba(216,183,122,.38); border-radius:2px; background:rgba(216,183,122,.08); color:var(--museum-sand); }
+.intro h2 { max-width:730px; font-size:clamp(34px,4.2vw,56px); line-height:1.28; letter-spacing:.025em; }
+.intro .sub { max-width:720px; color:rgba(246,240,228,.74); font-size:13.5px; line-height:2.05; }
+.chips { max-width:760px; gap:12px; }
+.chip { min-height:82px; border-radius:3px; border-color:rgba(165,212,213,.2); background:rgba(3,17,23,.42); box-shadow:inset 0 1px rgba(255,255,255,.025); }
+.chip::before { width:2px; border-radius:0; background:var(--museum-sand); }
+.chip::after { content:"↗"; }
+.chip b { letter-spacing:.035em; }
+.chip:hover { border-color:rgba(216,183,122,.56); background:rgba(216,183,122,.09); transform:translateY(-4px); }
+.stats { margin-top:30px; border-radius:3px; border-color:rgba(165,212,213,.18); background:rgba(3,18,24,.42); }
+.stat b { color:var(--museum-paper); }
+.stat span { color:rgba(165,212,213,.7); }
+.ornament { letter-spacing:.3em; }
+.msg.user .bubble { border-radius:3px 3px 3px 16px; background:linear-gradient(135deg,rgba(216,183,122,.16),rgba(216,183,122,.06)); }
+.msg.bot .bubble { border-radius:3px 16px 16px 16px; border-left:2px solid rgba(117,185,193,.55); background:rgba(6,31,39,.68); }
+.trace { border-radius:3px; }
+.dock { padding-top:12px; background:linear-gradient(180deg,rgba(6,25,32,0),rgba(3,13,18,.78)); }
+.stylebar { border-radius:3px; background:rgba(3,18,24,.62); }
+.style-chip { border-radius:2px; }
+.composer { min-height:70px; border-radius:4px; border-color:rgba(216,183,122,.34); background:linear-gradient(145deg,rgba(11,42,50,.94),rgba(4,20,27,.88)); box-shadow:0 22px 58px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.05); }
+.composer::before { content:"FIELD NOTE / ASK THE DOCENT"; position:absolute; top:-10px; right:16px; padding:3px 7px; background:var(--museum-night); border:1px solid rgba(216,183,122,.28); font:7px/1 Georgia,serif; letter-spacing:.18em; color:rgba(216,183,122,.72); }
+.composer-seal { border-radius:3px; }
+.photo-btn,.send { border-radius:3px; }
+.preview-strip { border-radius:3px; }
+@media (max-width:960px) {
+  header::before { display:none; }
+  .side::before { margin-top:8px; }
+  #log, #stream, .intro, .dock, .dock-inner, #form { min-width:0; width:100%; }
+  #stream { max-width:none; }
+}
+@media (max-width:640px) {
+  #log { overflow-x:hidden; padding-left:16px; padding-right:16px; }
+  .intro, .intro .sub, .chips, .stats, .museum-note { max-width:100%; }
+  .intro h2 { overflow-wrap:anywhere; }
+  .intro .sub, .chip b, .chip span { overflow-wrap:anywhere; }
+  .intro-rail { gap:12px; }
+  .intro-rail span { white-space:nowrap; }
+  .top-right { min-width:0; gap:6px; }
+  .top-right #export { display:none; }
+  .badge { max-width:128px; overflow:hidden; text-overflow:ellipsis; }
+  .stage { width:100%; max-width:100vw; }
+  #stream { width:calc(100vw - 32px) !important; max-width:calc(100vw - 32px) !important; }
+  .intro { width:100% !important; max-width:100% !important; padding:30px 20px 24px; }
+  .intro .sub { width:100%; white-space:normal; word-break:break-all; font-size:11px; line-height:1.8; letter-spacing:.02em; }
+  .chip { width:100%; max-width:100%; box-sizing:border-box; }
+  .brand { max-width:120px; }
+  .brand h1 .latin { display:none; }
+  .brand p { display:none; }
+  .badge { font-size:8px; max-width:112px; }
+  .intro::before { left:10px; }
+  .intro::after { right:16px; bottom:16px; font-size:7px; }
+  .intro h2 { font-size:31px; }
+  .chip { min-height:70px; }
+  .composer::before { display:none; }
+}
+
+
+  /* ---------- museum edition structural details ---------- */
+  .side-context { margin: 0 0 28px; padding: 0 0 18px; border-bottom: 1px solid rgba(165,212,213,.15); }
+  .side-context span, .side-context i { display:block; font: 8px/1.4 var(--latin); letter-spacing:.24em; color:rgba(165,212,213,.58); font-style:normal; }
+  .side-context strong { display:block; margin:9px 0 5px; color:var(--museum-paper); font: 500 18px/1.2 var(--serif); letter-spacing:.12em; }
+  .intro-rail { position:relative; z-index:2; display:flex; justify-content:space-between; max-width:730px; margin:0 0 28px; padding-bottom:10px; border-bottom:1px solid rgba(165,212,213,.14); color:rgba(165,212,213,.6); font:8px/1 var(--latin); letter-spacing:.25em; text-transform:uppercase; }
+  .intro-rail span:last-child { color:rgba(216,183,122,.72); }
+  .museum-note { position:relative; z-index:2; display:flex; align-items:flex-start; gap:12px; max-width:690px; margin-top:22px; padding:12px 14px; border-left:2px solid var(--museum-sand); background:rgba(165,212,213,.045); color:rgba(246,240,228,.7); }
+  .museum-note .note-index { flex:none; color:var(--museum-sand); font:9px/1 var(--latin); letter-spacing:.2em; }
+  .museum-note p { margin:0; font-size:11px; line-height:1.65; letter-spacing:.08em; }
+  .intro::after { content:"EXHIBITION / 01"; }
+  .chip { position:relative; overflow:hidden; }
+  .chip b, .chip span { position:relative; z-index:1; }
+  .chip:hover::before { opacity:1; }
+  .composer::before { letter-spacing:.22em; }
+  /* 首屏内容保持可见，展签信息不依赖动画时序 */
+  .intro .line-in, .intro .sub, .intro .chip, .intro .stats, .intro .ornament { opacity:1; transform:none; animation:none; }
+  @media (max-width:640px) {
+    .side-context strong { font-size:16px; }
+    .intro-rail { margin-bottom:20px; font-size:7px; }
+    .museum-note { margin-top:18px; }
+    .museum-note p { font-size:10.5px; }
+  }
+
+  @media (max-width: 960px) {
+    .side {
+      width: min(304px, 86vw); padding: 20px 16px;
+      background: linear-gradient(180deg, #0a212b, #05141b 72%);
+      border-right-color: var(--brass-line-2);
+      box-shadow: 30px 0 80px rgba(0,0,0,.5);
+      backdrop-filter: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -1134,6 +1437,7 @@
   </div>
   <div class="top-right">
     <span class="loc">滨城 · DALIAN</span>
+    <span class="build-tag" aria-label="第三版馆方风格升级">V3 · MUSEUM EDITION</span>
     <span class="badge" id="mode"><span class="dot"></span><span>正在接入…</span></span>
     <button class="ghost" id="export" type="button" title="导出当前对话为 Markdown"><span class="ghost-ic">⇩</span><span class="ghost-txt">导出</span></button>
     <button class="ghost" id="reset" type="button"><span class="ghost-ic">↺</span><span class="ghost-txt">新对话</span></button>
@@ -1142,6 +1446,11 @@
 
 <main>
   <aside class="side">
+    <div class="side-context">
+      <span>STAR SEA BAY · 大连</span>
+      <strong>城市记忆档案</strong>
+      <i>展览动线 · 城市年表 · 馆藏知识</i>
+    </div>
     <div class="side-head">协作智能体<span>AGENT CREW</span></div>
     <div class="agents">
       <div class="agent" data-agent="profile">
@@ -1181,6 +1490,7 @@
     <div id="log" class="empty" role="log" aria-live="polite" aria-busy="false">
       <div id="stream">
         <section class="intro">
+          <div class="intro-rail" aria-label="展陈定位"><span>星海湾 · 大连</span><span>序厅 / 00</span></div>
           <p class="kicker">GUANYU · DEEP-THINKING DOCENT</p>
           <h2>
             <span class="line"><span class="line-in">在一座博物馆里，</span></span>
@@ -1199,6 +1509,7 @@
             <div class="stat"><b data-count="2">2</b><span>路联网核验</span></div>
             <div class="stat"><b>AI</b><span>识图导览</span></div>
           </div>
+          <div class="museum-note"><span class="note-index">DLM</span><p>把海港、战争与日常生活的线索，交给一件件展品来讲述。</p></div>
           <div class="ornament">DALIAN · CITY &amp; MEMORY · AI DOCENT</div>
           <svg class="orbit" viewBox="0 0 260 260" aria-hidden="true">
             <g class="o-slow">
@@ -2074,7 +2385,12 @@ function closeSheet() {
 }
 
 /* ---------- side drawer (mobile) ---------- */
+function syncSideTop() {
+  const head = document.querySelector('header');
+  side.style.top = (head ? head.getBoundingClientRect().height : 0) + 'px';
+}
 function openSide() {
+  syncSideTop();
   side.classList.add('open');
   sideMask.classList.add('show');
   sideMask.setAttribute('aria-hidden', 'false');
@@ -2085,6 +2401,7 @@ function closeSide() {
   sideMask.classList.remove('show');
   sideMask.setAttribute('aria-hidden', 'true');
 }
+window.addEventListener('resize', () => { if (side.classList.contains('open')) syncSideTop(); });
 
 /* ---------- message actions ---------- */
 function copyAnswer(msg, btn) {

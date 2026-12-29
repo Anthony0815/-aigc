@@ -16,7 +16,7 @@ import rag
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 STARTED_AT = time.time()
-APP_VERSION = "1.0.0"
+APP_VERSION = "3.0.0"
 MAX_BODY_BYTES = int(os.environ.get("GUANYU_MAX_BODY_BYTES", "8000000"))
 
 _IMAGE_DATA = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
@@ -72,7 +72,7 @@ def _safe_json_body(handler):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Guanyu/1.0"
+    server_version = "Guanyu/3.0"
 
     def log_message(self, fmt, *args):
         print("[%s] %s" % (self.log_date_time_string(), fmt % args))
