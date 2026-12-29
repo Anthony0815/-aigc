@@ -16,7 +16,7 @@ import rag
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 STARTED_AT = time.time()
-APP_VERSION = "3.0.1"
+APP_VERSION = "3.0.2"
 MAX_BODY_BYTES = int(os.environ.get("GUANYU_MAX_BODY_BYTES", "8000000"))
 
 _IMAGE_DATA = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")

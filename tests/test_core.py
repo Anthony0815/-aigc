@@ -91,6 +91,47 @@ class CoreTests(unittest.TestCase):
         self.assertIn("so", calls)
         self.assertEqual(stages[-1]["status"], "done")
 
+    def test_colloquial_aliases_anchor_exhibits(self):
+        self.assertEqual(agents._anchor_exhibit("那个大钟是干嘛的")["id"], "E11")
+        self.assertEqual(agents._anchor_exhibit("老车是谁坐过的")["id"], "E13")
+        self.assertEqual(agents._anchor_exhibit("皮影展在哪里")["id"], "E16")
+        self.assertEqual(rag.retrieve("那个大钟是干嘛的", 1)[0][0]["id"], "E11")
+
+    def test_info_and_guide_flows_never_dead_end(self):
+        def run(msg, history=None):
+            with patch("agents.search.search", return_value=[]), \
+                    patch("agents.llm.available", return_value=False):
+                return agents.orchestrate(msg, "auto", history=history)
+
+        info = run("几点关门")
+        self.assertEqual(info["evidence"], "馆方参观信息")
+        self.assertIn("16:30", info["answer"])
+        self.assertEqual(info["citations"], [])
+        self.assertFalse(info["web_used"])
+        self.assertEqual(info["web_error"], "")
+
+        hello = run("你好")
+        self.assertEqual(hello["evidence"], "助手能力说明")
+        self.assertEqual(hello["citations"], [])
+        self.assertIn("馆语", hello["answer"])
+
+        vague = run("这有啥好看的")
+        self.assertEqual(vague["evidence"], "导览引导")
+        self.assertEqual(vague["citations"], [])
+        self.assertTrue(vague["followups"])
+
+        offtopic = run("帮我写个数学作业")
+        self.assertEqual(offtopic["evidence"], "馆藏外问题引导")
+        self.assertEqual(offtopic["citations"], [])
+        self.assertFalse(offtopic["web_used"])
+
+    def test_pronoun_question_uses_history(self):
+        hist = [{"message": "皮影是啥玩意", "answer": "雕光镂影皮影展……"}]
+        with patch("agents.search.search", return_value=[]), \
+                patch("agents.llm.available", return_value=False):
+            result = agents.orchestrate("那它呢", "auto", history=hist)
+        self.assertEqual([c["id"] for c in result["citations"]], ["E16"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,7 +8,7 @@ import rag
 import search
 
 AGE_RULES = [
-    ("小学", ["小学", "孩子", "小朋友", "儿童", "亲子"]),
+    ("小学", ["小学", "孩子", "小朋友", "儿童", "亲子", "娃娃", "小孩"]),
     ("初中", ["初中", "中学生", "初一", "初二", "初三"]),
     ("高中", ["高中", "高中生"]),
     ("成人", ["成人", "家长", "深度"]),
@@ -89,7 +89,8 @@ def _stage(key, label, status, detail="", items=None):
     return ev
 
 
-def _final(intent, answer, citations, web, profile, llm_used, effective, web_error="", vision=None):
+def _final(intent, answer, citations, web, profile, llm_used, effective, web_error="", vision=None,
+           evidence=None, followups=None):
     return {
         "type": "final",
         "intent": intent,
@@ -102,11 +103,11 @@ def _final(intent, answer, citations, web, profile, llm_used, effective, web_err
         "web_error": web_error,
         "effective_style": effective,
         "vision": vision,
-        "evidence": "识图辅助 · 馆藏+联网" if vision and web else (
+        "evidence": evidence or ("识图辅助 · 馆藏+联网" if vision and web else (
             "识图辅助 · 馆藏" if vision else ("馆藏+联网" if web else "馆藏档案")
-        ),
+        )),
         "data_note": rag.META.get("note", ""),
-        "followups": _followups(intent, citations),
+        "followups": followups if followups is not None else _followups(intent, citations),
     }
 
 
@@ -157,18 +158,19 @@ def _terms(message):
 
 
 def _web_query(message, ex):
+    q = rag.normalize_query(message)
     tags = ex.get("tags", [])
-    matched = [t for t in tags if t in message]
+    matched = [t for t in tags if t.lower() in q]
     rest = [t for t in tags if t not in matched and len(t) >= 2]
     terms = [
-        t for t in _terms(message)
-        if t in matched or not any(t != m and m in t for m in matched)
+        t for t in _terms(q)
+        if t in matched or not any(t != m and m.lower() in t.lower() for m in matched)
     ]
     parts = []
     for t in matched + terms + [ex["name"]] + rest:
         if t not in parts:
             parts.append(t)
-    return " ".join(parts[:6]) or message
+    return " ".join(parts[:6]) or q
 
 
 _NAME_SPLIT = re.compile(r"[·・—\-与及]")
@@ -183,27 +185,26 @@ def _name_terms(ex):
 
 
 def _matched_terms(message, ex):
+    q = rag.normalize_query(message)
     terms = []
     for t in _name_terms(ex) + [ex.get("name", "")] + ex.get("tags", []):
         t = (t or "").strip()
-        if len(t) >= 2 and t in message and t not in terms:
+        if len(t) >= 2 and t.lower() in q and t not in terms:
             terms.append(t)
     return sorted(terms, key=len, reverse=True)
 
 
 def _core_term(message, ex):
-    tags = [t for t in ex.get("tags", []) if t and t in message]
+    q = rag.normalize_query(message)
+    tags = [t for t in ex.get("tags", []) if t and t.lower() in q]
     if tags:
         return max(tags, key=len)
-    hits = [k for k in INTEREST_KEYS if k in message]
+    hits = [k for k in INTEREST_KEYS if k.lower() in q]
     if hits:
         return max(hits, key=len)
-    matched = _matched_terms(message, ex)
+    matched = _matched_terms(q, ex)
     if matched:
         return matched[0]
-    for tag in ex.get("tags", []):
-        if tag and len(tag) >= 2 and tag in ex.get("name", ""):
-            return tag
     return ""
 
 
@@ -250,8 +251,9 @@ _GENERIC_TAGS = {
 
 
 def _web_queries(message, ex, intent="qa", vision=False, must=""):
+    q = rag.normalize_query(message)
     tags = ex.get("tags", [])
-    matched = [t for t in tags if t in message]
+    matched = [t for t in tags if t.lower() in q]
     specific = [t for t in matched if t not in _GENERIC_TAGS]
     name_q = _exhibit_name_query(ex)
     if vision:
@@ -259,20 +261,20 @@ def _web_queries(message, ex, intent="qa", vision=False, must=""):
         hint = "科普 讲解" if intent == "create" else "科普"
         general = " ".join(([topic] + [t for t in tags if t != topic][:3])[:5])
     else:
-        topic = _topic_term(message, ex, must)
+        topic = _topic_term(q, ex, must)
         if not topic:
             topic = specific[0] if specific else (matched[0] if matched else ex["name"])
         if intent == "create":
             hint = "科普 讲解"
-        elif any(k in message for k in ("为什么", "原因")):
+        elif any(k in q for k in ("为什么", "原因")):
             hint = "原因"
-        elif "是什么" in message or "什么是" in message:
+        elif "是什么" in q or "什么是" in q:
             hint = "是什么"
-        elif "怎么" in message:
+        elif "怎么" in q:
             hint = "原理"
         else:
             hint = "科普"
-        general = _web_query(message, ex)
+        general = _web_query(q, ex)
     queries = []
     for q in (
         topic,
@@ -681,10 +683,12 @@ def _answer_qa(message, hits, web, effective, vision=None, image=None, history=N
     return answer, used
 
 
-def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, image=None, history=None):
+def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, image=None, history=None,
+             retrieval_message=None):
     yield _profile_stage(profile, "qa", style, effective)
 
-    hits = rag.retrieve(message, 3)
+    query = (retrieval_message or message).strip() or message
+    hits = rag.retrieve(query, 3)
     strong = [h for h in hits if h[1] >= 2.0]
     hits = strong or hits[:1]
     if forced_ex:
@@ -700,11 +704,11 @@ def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, im
         ["%s %s · 相关度 %.1f" % (ex["id"], ex["name"], sc) for ex, sc in hits],
     )
 
-    must = _core_term(message, hits[0][0])
+    must = _core_term(query, hits[0][0])
     if not must and vision:
         must = _vision_topic(hits[0][0])
     web = yield from _web_stage(
-        _web_queries(message, hits[0][0], vision=bool(vision), must=must),
+        _web_queries(query, hits[0][0], vision=bool(vision), must=must),
         must=must or None,
         context=_web_context_terms(hits[0][0], must),
     )
@@ -728,6 +732,274 @@ def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, im
     yield _final(
         "qa", answer, _citations([ex for ex, _ in hits]), web,
         profile, used, effective, web_error, vision,
+    )
+
+
+_INFO_WORDS = (
+    "开放时间", "几点", "闭馆", "开门", "门票", "票价", "预约", "地址",
+    "怎么去", "怎么走", "在哪", "在哪里", "哪里", "位置", "停车", "电话",
+    "官网", "参观须知", "收费", "免费吗", "多少钱", "周一",
+)
+
+_SMALLTALK_WORDS = (
+    "你好", "您好", "哈喽", "嗨", "hello", "在吗", "你是谁", "你叫什么",
+    "你能干", "你会什么", "你能做什么", "你可以做什么", "怎么用",
+    "自我介绍", "谢谢", "感谢", "再见", "拜拜", "辛苦了", "你真棒", "好的",
+)
+
+_VAGUE_WORDS = (
+    "好看", "好玩", "看点", "推荐", "看什么", "有啥", "有什么", "值得", "亮点",
+    "特色", "必看", "馆里", "馆内", "博物馆", "孩子", "小孩", "小朋友",
+    "怎么逛", "介绍", "讲讲", "讲一讲", "说说", "看看", "讲",
+)
+
+_OFFTOPIC_WORDS = (
+    "天气", "作业", "作文", "好吃", "美食", "餐厅", "吃饭", "外卖", "酒店",
+    "游戏", "电影", "动画", "股票", "彩票", "翻译", "代码", "编程", "手机",
+    "电脑", "写一首", "作诗", "唱歌", "星座", "生肖", "笑话",
+)
+
+_PRONOUN_MARKERS = (
+    "它", "这个", "那个", "这件", "那件", "这台", "那台", "这座", "那座",
+    "那辆", "那条", "这里", "那里", "上面", "刚才", "前面", "还有", "然后", "呢",
+)
+
+_GUIDE_EVIDENCE = {
+    "vague": "导览引导",
+    "offtopic": "馆藏外问题引导",
+    "smalltalk": "助手能力说明",
+}
+
+_GUIDE_FOLLOWUPS = {
+    "vague": ["「时光圆舞曲」钟表展有什么看点？", "90分钟怎么逛？", "带小学生看刘长春的皮箱怎么讲？"],
+    "offtopic": ["近代大连基本陈列有哪七个单元？", "刘长春的皮箱是怎么一回事？", "大连博物馆开放时间是几点？"],
+    "smalltalk": ["「时光圆舞曲」钟表展有什么看点？", "90分钟怎么逛？", "俄国的水雷长啥样？"],
+}
+
+_GUIDE_SYSTEM = (
+    "你是大连博物馆的 AI 讲解员「馆语」。观众的问题可能口语化、很笼统，或者和展馆无关，"
+    "你的任务是把对话引导回大连博物馆的参观与馆藏讲解，而不是让观众只得到一句“答不上来”。"
+)
+_GUIDE_RULES = {
+    "vague": (
+        "观众的问题比较笼统。不要编造具体馆藏细节；先用 2-3 句给出清晰方向："
+        "按兴趣或年龄推荐 2-3 个馆内看点（只能使用<馆内速览>里的内容），"
+        "最后用一个小问题帮观众缩小范围，比如问他想看哪一类或大概能逛多久。"
+    ),
+    "offtopic": (
+        "这个问题与大连博物馆的馆藏和参观无关。先用一句话礼貌说明你只熟悉大连博物馆的展览，"
+        "不要硬把问题扯到展品上，也不要编造馆藏外的事实；"
+        "然后给出 2 个你确实能回答的馆内问题作为引导。"
+    ),
+    "smalltalk": (
+        "这是寒暄或询问你的能力。友好简短地回应，用 2-3 句说明你能在大连博物馆帮观众做什么"
+        "（讲展项、排参观路线、分龄科普、识图找展品），并给出 2 个可以直接问的例子。"
+    ),
+}
+
+
+def _anchor_exhibit(message):
+    q = rag.normalize_query(message)
+    best, best_len = None, 0
+    for ex in rag.EXHIBITS:
+        tokens = [ex.get("name", "")] + _name_terms(ex) + [
+            t for t in ex.get("tags", []) if len(t) >= 2 and t not in _GENERIC_TAGS
+        ]
+        for t in tokens:
+            token = (t or "").strip().lower()
+            if token and len(token) > best_len and token in q:
+                best, best_len = ex, len(token)
+    return best
+
+
+def _is_info_question(message):
+    return any(k in message for k in _INFO_WORDS)
+
+
+def _is_smalltalk(message):
+    text = message.strip().lower()
+    return any(k in text for k in _SMALLTALK_WORDS)
+
+
+def _is_vague(message):
+    return any(k in message for k in _VAGUE_WORDS)
+
+
+def _is_offtopic(message):
+    return any(k in message for k in _OFFTOPIC_WORDS)
+
+
+def _prev_question(history):
+    for item in reversed(history or []):
+        msg = str(item.get("message") or "").strip()
+        if msg:
+            return msg
+    return ""
+
+
+def _resolve_retrieval(message, history):
+    prev = _prev_question(history)
+    if prev and any(k in message for k in _PRONOUN_MARKERS):
+        return prev + " " + message
+    return message
+
+
+def _info_answer(message, effective):
+    meta = rag.META
+    address = meta.get("address") or "大连市沙河口区会展路10号（星海湾广场西北侧）"
+    hours = meta.get("open") or "周二至周日 9:00—16:30（15:30 停止入馆），周一闭馆"
+    if effective == "child":
+        head = "去大连博物馆之前，记住这几件事："
+    elif effective == "teen":
+        head = "大连博物馆参观信息，出发前看一眼："
+    else:
+        head = "大连博物馆参观信息："
+    lines = [
+        head,
+        "- 地址：" + address,
+        "- 开放时间：" + hours,
+        "- 门票：免费预约参观",
+        "- 官网：www.dlmodernmuseum.com",
+    ]
+    text = "\n".join(lines)
+    if any(k in message for k in ("停车", "讲解", "预约", "电话", "官网", "收费", "免费吗")):
+        text += "\n- 停车、讲解预约等具体安排以馆方官网或公众号最新公告为准。"
+    text += (
+        "\n\n如果愿意告诉我大概能逛多久、和谁一起来，"
+        "我可以接着帮你排一条参观路线，或者细讲你最感兴趣的展项。"
+    )
+    return text
+
+
+def _guide_highlights():
+    ids = ("E01", "E02", "E10", "E11", "E12", "E13", "E16", "E17")
+    lines = []
+    for i in ids:
+        ex = rag.EX_BY_ID.get(i)
+        if ex:
+            lines.append("[%s] %s（%s）：%s" % (
+                ex["id"], ex["name"], ex["hall"], "；".join(ex["facts"][:2]),
+            ))
+    meta = rag.META
+    lines.append("参观信息：%s；%s；免费预约参观；官网 www.dlmodernmuseum.com" % (
+        meta.get("address", ""), meta.get("open", ""),
+    ))
+    return "\n".join(lines)
+
+
+def _fallback_guide(message, mode, effective):
+    if mode == "smalltalk":
+        if any(k in message for k in ("谢谢", "感谢", "辛苦")):
+            return (
+                "不客气，很高兴能陪你逛大连博物馆。\n"
+                "还想继续的话，可以问我：\n"
+                "- 「时光圆舞曲」钟表展有什么看点？\n"
+                "- 90分钟怎么逛？"
+            )
+        if any(k in message for k in ("再见", "拜拜")):
+            return (
+                "再见，欢迎下次再来大连博物馆。\n"
+                "如果想让这趟参观更完整，可以回头看看《近代大连》基本陈列的七个单元。"
+            )
+        return (
+            "你好，我是「馆语」，大连博物馆的讲解员。\n"
+            "我可以陪你逛《近代大连》基本陈列的七个单元，讲讲天德寺铁钟、俄国海军水雷、"
+            "别克牌箱式汽车、刘长春的奥运皮箱这些展项，也能按时间和同伴帮你排参观路线，"
+            "或者把展品改写成孩子听得懂的故事。\n"
+            "你可以直接问我：\n"
+            "- 「时光圆舞曲」钟表展有什么看点？\n"
+            "- 90分钟怎么逛？"
+        )
+    if mode == "offtopic":
+        return (
+            "这个问题不在我的馆藏资料里，我不能凭空编一个答案。\n"
+            "我是大连博物馆的讲解员，更擅长带你从展柜里看这座城市的来路："
+            "《近代大连》七个单元、天德寺铁钟、俄国海军水雷、刘长春的奥运皮箱，"
+            "还有三楼的古董钟表展和四楼的皮影展。\n"
+            "要不要换个问题试试：\n"
+            "- 近代大连基本陈列有哪七个单元？\n"
+            "- 刘长春的皮箱是怎么一回事？"
+        )
+    spots = [rag.EX_BY_ID[i] for i in ("E11", "E13", "E16") if i in rag.EX_BY_ID]
+    lines = ["馆里值得看的地方不少，先给你三个方向："]
+    for ex in spots:
+        lines.append("- %s（%s）：%s" % (ex["name"], ex["hall"], ex["facts"][0]))
+    lines.append("想看哪个？告诉我大概能逛多久、和谁一起来，我再帮你细讲或排路线。")
+    return "\n".join(lines)
+
+
+def _answer_guide(message, mode, effective, history=None):
+    answer, used = None, False
+    if llm.available():
+        system = "\n".join((
+            _GUIDE_SYSTEM,
+            STYLE_PROMPTS[effective],
+            _GUIDE_RULES.get(mode, _GUIDE_RULES["vague"]),
+        ))
+        parts = ["<馆内速览>\n%s\n</馆内速览>" % _guide_highlights()]
+        if history:
+            lines = []
+            for item in history[-3:]:
+                lines.append("观众：%s" % str(item.get("message", ""))[:120])
+                lines.append("馆语：%s" % str(item.get("answer", ""))[:220])
+            parts.append("<前情>\n%s\n</前情>" % "\n".join(lines))
+        parts.append("观众问题：%s" % message)
+        parts.append("请用 2-4 句话回应，不要使用[W1]等引用标注，只使用<馆内速览>里的事实。")
+        answer = llm.chat(
+            [
+                {"role": "system", "content": system},
+                {"role": "user", "content": "\n\n".join(parts)},
+            ],
+            temperature=0.45,
+            max_tokens=450,
+        )
+        used = answer is not None
+    if not answer:
+        answer = _fallback_guide(message, mode, effective)
+    return answer, used
+
+
+def _info_flow(message, profile, style, effective):
+    yield _profile_stage(profile, "qa", style, effective)
+    meta = rag.META
+    yield _stage(
+        "retrieve", "调取馆方参观信息", "done",
+        "地址 · 开放时间 · 门票与官网",
+        [meta.get("address", ""), meta.get("open", "")],
+    )
+    yield _stage(
+        "compose", "整理参观信息并给出引导", "run",
+        "按「%s」风格说明，并附继续参观建议" % STYLE_LABELS[effective],
+    )
+    answer = _info_answer(message, effective)
+    yield _final(
+        "qa", answer, [], [], profile, False, effective, "",
+        evidence="馆方参观信息",
+        followups=["90分钟怎么逛？", "带小学生怎么逛？", "「时光圆舞曲」钟表展有什么看点？"],
+    )
+
+
+def _guide_flow(message, profile, style, effective, mode="vague", history=None):
+    yield _profile_stage(profile, "qa", style, effective)
+    details = {
+        "vague": "问题较笼统 · 先给参观方向，再追问缩小范围",
+        "offtopic": "与大连博物馆馆藏无直接关联 · 礼貌说明并引导回馆内话题",
+        "smalltalk": "寒暄或能力咨询 · 介绍「馆语」能做什么并给出提问示例",
+    }
+    yield _stage(
+        "retrieve", "理解问题与馆藏匹配", "done",
+        details.get(mode, details["vague"]),
+        ["馆内看点 · 近代大连七个单元 / 铁钟 / 水雷 / 别克汽车 / 皮影 / 钟表"],
+    )
+    yield _stage(
+        "compose", "组织引导与推荐追问", "run",
+        "按「%s」风格生成引导，不做无依据回答" % STYLE_LABELS[effective],
+    )
+    answer, used = _answer_guide(message, mode, effective, history)
+    yield _final(
+        "qa", answer, [], [], profile, used, effective, "",
+        evidence=_GUIDE_EVIDENCE.get(mode, "导览引导"),
+        followups=_GUIDE_FOLLOWUPS.get(mode, _GUIDE_FOLLOWUPS["vague"]),
     )
 
 
@@ -837,10 +1109,12 @@ def _answer_create(message, ex, web, style, effective, vision=None, image=None):
     return answer, used
 
 
-def _create_flow(message, profile, style, effective, forced_ex=None, vision=None, image=None):
+def _create_flow(message, profile, style, effective, forced_ex=None, vision=None, image=None,
+                 retrieval_message=None):
     yield _profile_stage(profile, "create", style, effective)
 
-    hits = rag.retrieve(message, 1)
+    query = (retrieval_message or message).strip() or message
+    hits = rag.retrieve(query, 1)
     ex = forced_ex or hits[0][0]
     yield _stage(
         "retrieve", "锁定主题展项", "done",
@@ -848,11 +1122,11 @@ def _create_flow(message, profile, style, effective, forced_ex=None, vision=None
         ["%s %s · %s" % (ex["id"], ex["name"], ex["hall"])],
     )
 
-    must = _core_term(message, ex)
+    must = _core_term(query, ex)
     if not must and vision:
         must = _vision_topic(ex)
     web = yield from _web_stage(
-        _web_queries(message, ex, "create", vision=bool(vision), must=must),
+        _web_queries(query, ex, "create", vision=bool(vision), must=must),
         must=must or None,
         context=_web_context_terms(ex, must),
     )
@@ -983,18 +1257,43 @@ def orchestrate_stream(message, style="auto", image=None, history=None):
     if vision and intent == "route":
         intent = "qa"
 
+    own_anchor = _anchor_exhibit(message)
+    retrieval_message = _resolve_retrieval(message, history)
+    anchor = forced_ex or own_anchor or _anchor_exhibit(retrieval_message)
+    info_ask = _is_info_question(message)
+
     if intent == "route":
         flow = _route_flow(profile, style, effective)
     elif intent == "create":
-        flow = _create_flow(
-            message, profile, style, effective,
-            forced_ex=forced_ex, vision=vision, image=image,
-        )
-    else:
+        if anchor:
+            flow = _create_flow(
+                message, profile, style, effective,
+                forced_ex=forced_ex, vision=vision, image=image,
+                retrieval_message=retrieval_message,
+            )
+        else:
+            flow = _guide_flow(message, profile, style, effective, "vague", history=history)
+    elif forced_ex:
         flow = _qa_flow(
             message, profile, style, effective,
             forced_ex=forced_ex, vision=vision, image=image, history=history,
         )
+    elif info_ask and (own_anchor is None or own_anchor["id"] == "E01"):
+        flow = _info_flow(message, profile, style, effective)
+    elif anchor:
+        flow = _qa_flow(
+            message, profile, style, effective,
+            vision=vision, image=image, history=history,
+            retrieval_message=retrieval_message,
+        )
+    elif _is_smalltalk(message):
+        flow = _guide_flow(message, profile, style, effective, "smalltalk", history=history)
+    elif _is_offtopic(message):
+        flow = _guide_flow(message, profile, style, effective, "offtopic", history=history)
+    elif _is_vague(message):
+        flow = _guide_flow(message, profile, style, effective, "vague", history=history)
+    else:
+        flow = _guide_flow(message, profile, style, effective, "offtopic", history=history)
 
     for ev in flow:
         if ev.get("type") == "final":

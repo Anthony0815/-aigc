@@ -1684,10 +1684,15 @@ function stopSpeech() {
 
 /* ---------- image helpers ---------- */
 async function loadBitmap(file) {
-  if (window.createImageBitmap) return await createImageBitmap(file);
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file); } catch (_) {}
+  }
   return await new Promise((resolve, reject) => {
-    const img = new Image(); img.onload = () => resolve(img); img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+    img.src = url;
   });
 }
 
@@ -1697,7 +1702,6 @@ function drawCompact(bitmap, max) {
   const h = Math.max(1, Math.round(bitmap.height * scale));
   const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
   canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
-  if (bitmap.close) bitmap.close();
   return canvas;
 }
 
@@ -1753,8 +1757,9 @@ function computeFeatures(canvas) {
 async function attachImage(file) {
   if (!file || !/^image\//.test(file.type)) { toast('请选择图片文件'); return; }
   if (file.size > 12 * 1024 * 1024) { toast('图片太大，请换一张小于 12MB 的照片'); return; }
+  let bmp = null;
   try {
-    const bmp = await loadBitmap(file);
+    bmp = await loadBitmap(file);
     const featCanvas = drawCompact(bmp, 96);
     const features = computeFeatures(featCanvas);
     const sendCanvas = drawCompact(bmp, 720);
@@ -1766,7 +1771,12 @@ async function attachImage(file) {
     input.placeholder = '想问点什么？也可以直接发送，馆语来猜';
     toast('识图就绪 · 直接发送即可定位展项');
     composer.classList.remove('drag');
-  } catch (_) { toast('读取图片失败，请换一张试试'); }
+  } catch (err) {
+    console.warn('attachImage failed', err);
+    toast('读取图片失败，请换一张 JPG / PNG / WebP 照片试试');
+  } finally {
+    if (bmp && bmp.close) { try { bmp.close(); } catch (_) {} }
+  }
 }
 
 function clearImage() {
