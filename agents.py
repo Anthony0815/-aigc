@@ -171,18 +171,71 @@ def _web_query(message, ex):
     return " ".join(parts[:6]) or message
 
 
+_NAME_SPLIT = re.compile(r"[·・—\-与及]")
+_NAME_PREFIX = re.compile(r"^(?:第[一二三四五六七八九十]+单元|馆藏珍品)$")
+
+
+def _name_terms(ex):
+    name = ex.get("name", "")
+    parts = [p.strip() for p in _NAME_SPLIT.split(name)]
+    parts = [p for p in parts if len(p) >= 2 and not _NAME_PREFIX.match(p)]
+    return parts
+
+
+def _matched_terms(message, ex):
+    terms = []
+    for t in _name_terms(ex) + [ex.get("name", "")] + ex.get("tags", []):
+        t = (t or "").strip()
+        if len(t) >= 2 and t in message and t not in terms:
+            terms.append(t)
+    return sorted(terms, key=len, reverse=True)
+
+
 def _core_term(message, ex):
-    tags = ex.get("tags", [])
-    for tag in tags:
-        if tag and tag in message:
-            return tag
+    tags = [t for t in ex.get("tags", []) if t and t in message]
+    if tags:
+        return max(tags, key=len)
     hits = [k for k in INTEREST_KEYS if k in message]
     if hits:
         return max(hits, key=len)
-    for tag in tags:
+    matched = _matched_terms(message, ex)
+    if matched:
+        return matched[0]
+    for tag in ex.get("tags", []):
         if tag and len(tag) >= 2 and tag in ex.get("name", ""):
             return tag
     return ""
+
+
+def _topic_term(message, ex, must=""):
+    matched = _matched_terms(message, ex)
+    if matched:
+        return matched[0]
+    return must or ""
+
+
+def _exhibit_name_query(ex):
+    name = ex.get("name", "")
+    name = re.sub(r"^(?:第[一二三四五六七八九十]+单元|馆藏珍品)[·・]", "", name)
+    return name.replace("·", " ").replace("・", " ").strip()
+
+
+def _web_context_terms(ex, must):
+    if not must:
+        return []
+    terms = []
+    for t in _name_terms(ex) + ex.get("tags", []):
+        t = (t or "").strip()
+        if len(t) < 2 or t == must or t in must or must in t:
+            continue
+        if t not in terms:
+            terms.append(t)
+    for t in (MUSEUM_SEARCH_NAME, "大连现代博物馆", "旅顺", "大连"):
+        if t in must or must in t:
+            continue
+        if t not in terms:
+            terms.append(t)
+    return terms
 
 
 def _vision_topic(ex):
@@ -200,19 +253,15 @@ def _web_queries(message, ex, intent="qa", vision=False, must=""):
     tags = ex.get("tags", [])
     matched = [t for t in tags if t in message]
     specific = [t for t in matched if t not in _GENERIC_TAGS]
+    name_q = _exhibit_name_query(ex)
     if vision:
         topic = _vision_topic(ex)
         hint = "科普 讲解" if intent == "create" else "科普"
         general = " ".join(([topic] + [t for t in tags if t != topic][:3])[:5])
     else:
-        if must:
-            topic = must
-        elif specific:
-            topic = specific[0]
-        elif matched:
-            topic = matched[0]
-        else:
-            topic = ex["name"]
+        topic = _topic_term(message, ex, must)
+        if not topic:
+            topic = specific[0] if specific else (matched[0] if matched else ex["name"])
         if intent == "create":
             hint = "科普 讲解"
         elif any(k in message for k in ("为什么", "原因")):
@@ -225,14 +274,20 @@ def _web_queries(message, ex, intent="qa", vision=False, must=""):
             hint = "科普"
         general = _web_query(message, ex)
     queries = []
-    for q in (topic, '"%s" %s' % (topic, hint), general):
+    for q in (
+        topic,
+        "%s %s" % (topic, MUSEUM_SEARCH_NAME),
+        name_q,
+        '"%s" %s' % (topic, hint),
+        general,
+    ):
         q = (q or "").strip()
         if q and q not in queries:
             queries.append(q)
     return queries
 
 
-def _web_stage(queries, limit=3, must=None):
+def _web_stage(queries, limit=3, must=None, context=None, engines=None):
     if isinstance(queries, str):
         queries = [queries]
     queries = [q for q in queries if q]
@@ -243,19 +298,39 @@ def _web_stage(queries, limit=3, must=None):
         "正在 %d 路检索 · %s" % (len(queries), queries[0] if queries else "—"),
     )
     fetch_limit = limit + 4 if must else limit
-    results, seen = [], set()
-    for query in queries:
-        for row in search.search(query, limit=fetch_limit):
-            if row["url"] in seen:
-                continue
-            if must and must not in (row["title"] + row["snippet"]):
-                continue
-            seen.add(row["url"])
-            results.append(row)
-            if len(results) >= limit:
+    ctx = [c for c in (context or []) if c and c != must]
+    strict, loose, seen = [], [], set()
+    reordered = queries
+    if len(queries) >= 3:
+        reordered = [queries[1], queries[2], queries[0]] + queries[3:]
+    caps = {"bing": 3, "so": 3, "toutiao": 2}
+    for engine in (engines or search.ENGINES):
+        if engine == "bing":
+            plan = queries[:3]
+        else:
+            plan = reordered[:caps.get(engine, 3)]
+        for query in plan:
+            try:
+                rows = search.search(query, limit=fetch_limit, engine=engine)
+            except Exception:
+                rows = []
+            for row in rows:
+                url = row.get("url", "")
+                if not url or url in seen:
+                    continue
+                text = row.get("title", "") + row.get("snippet", "")
+                if must and must not in text:
+                    continue
+                seen.add(url)
+                if ctx and not any(c in text for c in ctx):
+                    loose.append(row)
+                else:
+                    strict.append(row)
+            if len(strict) >= limit:
                 break
-        if len(results) >= limit:
+        if len(strict) >= limit:
             break
+    results = (strict or loose)[:limit]
     if results:
         yield _stage(
             "web", "联网检索公开资料", "done",
@@ -631,6 +706,7 @@ def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, im
     web = yield from _web_stage(
         _web_queries(message, hits[0][0], vision=bool(vision), must=must),
         must=must or None,
+        context=_web_context_terms(hits[0][0], must),
     )
     web_error = "" if web else (search.LAST_ERROR or "no relevant results")
 
@@ -778,6 +854,7 @@ def _create_flow(message, profile, style, effective, forced_ex=None, vision=None
     web = yield from _web_stage(
         _web_queries(message, ex, "create", vision=bool(vision), must=must),
         must=must or None,
+        context=_web_context_terms(ex, must),
     )
     web_error = "" if web else (search.LAST_ERROR or "no relevant results")
 

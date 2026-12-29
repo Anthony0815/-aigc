@@ -57,12 +57,21 @@ def normalize_query(query):
     return (query + " " + " ".join(additions)).strip()
 
 
+_NAME_PREFIX = re.compile(r"^(?:第[一二三四五六七八九十]+单元|馆藏珍品)[·・]")
+
+
+def _bare_name(ex):
+    return _NAME_PREFIX.sub("", ex["name"]).lower()
+
+
 def score(query, ex):
     q = normalize_query(query)
     s = 0.0
     name = ex["name"].lower()
     if name in q:
         s += 12.0
+    elif _bare_name(ex) in q:
+        s += 11.0
     for tag in ex["tags"]:
         if tag.lower() in q:
             s += 4.0
