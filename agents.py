@@ -691,6 +691,10 @@ def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, im
     hits = rag.retrieve(query, 3)
     strong = [h for h in hits if h[1] >= 2.0]
     hits = strong or hits[:1]
+    if not hits:
+        yield _stage("retrieve", "调取馆藏档案", "done", "没有找到相关展项")
+        yield _final("qa", "我没有在当前馆藏档案中找到与这个问题直接相关的展项。你可以换个展品名称、关键词，或问我开放时间和参观路线。", [], [], profile, False, effective, "no relevant exhibits", vision)
+        return
     if forced_ex:
         rest = [h for h in hits if h[0]["id"] != forced_ex["id"]][:2]
         hits = [(forced_ex, 9.9)] + rest
@@ -847,7 +851,7 @@ def _resolve_retrieval(message, history):
 def _info_answer(message, effective):
     meta = rag.META
     address = meta.get("address") or "大连市沙河口区会展路10号（星海湾广场西北侧）"
-    hours = meta.get("open") or "周二至周日 9:00—16:30（15:30 停止入馆），周一闭馆"
+    hours = meta.get("open") or "10月1日至次年6月30日周二至周日 09:00—16:30，16:00停止入内；7月1日至8月31日 09:00—20:00，19:30停止入内；周一闭馆（法定节假日另行通知）"
     if effective == "child":
         head = "去大连博物馆之前，记住这几件事："
     elif effective == "teen":
@@ -858,7 +862,7 @@ def _info_answer(message, effective):
         head,
         "- 地址：" + address,
         "- 开放时间：" + hours,
-        "- 门票：免费预约参观",
+        "- 门票：普通观众持有效证件实名免预约；特殊/团体安排以馆方最新公告为准",
         "- 官网：www.dlmodernmuseum.com",
     ]
     text = "\n".join(lines)
@@ -881,7 +885,7 @@ def _guide_highlights():
                 ex["id"], ex["name"], ex["hall"], "；".join(ex["facts"][:2]),
             ))
     meta = rag.META
-    lines.append("参观信息：%s；%s；免费预约参观；官网 www.dlmodernmuseum.com" % (
+    lines.append("参观信息：%s；%s；普通观众实名免预约；官网 www.dlmodernmuseum.com" % (
         meta.get("address", ""), meta.get("open", ""),
     ))
     return "\n".join(lines)
