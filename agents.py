@@ -1160,7 +1160,7 @@ def _create_flow(message, profile, style, effective, forced_ex=None, vision=None
 def _plan_route(profile):
     minutes = profile["minutes"]
     interests = profile["interests"]
-    ordered = sorted(rag.EXHIBITS, key=lambda ex: ex["order"])
+    ordered = sorted(rag.active_exhibits(), key=lambda ex: ex["order"])
     if interests:
         matched = [
             ex for ex in ordered
