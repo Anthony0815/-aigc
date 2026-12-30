@@ -691,13 +691,13 @@ def _qa_flow(message, profile, style, effective, forced_ex=None, vision=None, im
     hits = rag.retrieve(query, 3)
     strong = [h for h in hits if h[1] >= 2.0]
     hits = strong or hits[:1]
+    if forced_ex:
+        rest = [h for h in hits if h[0]["id"] != forced_ex["id"]][:2]
+        hits = [(forced_ex, 9.9)] + rest
     if not hits:
         yield _stage("retrieve", "调取馆藏档案", "done", "没有找到相关展项")
         yield _final("qa", "我没有在当前馆藏档案中找到与这个问题直接相关的展项。你可以换个展品名称、关键词，或问我开放时间和参观路线。", [], [], profile, False, effective, "no relevant exhibits", vision)
         return
-    if forced_ex:
-        rest = [h for h in hits if h[0]["id"] != forced_ex["id"]][:2]
-        hits = [(forced_ex, 9.9)] + rest
     if forced_ex:
         detail = "识图锁定 · %s %s" % (forced_ex["id"], forced_ex["name"])
     else:
@@ -1119,6 +1119,10 @@ def _create_flow(message, profile, style, effective, forced_ex=None, vision=None
 
     query = (retrieval_message or message).strip() or message
     hits = rag.retrieve(query, 1)
+    if not forced_ex and not hits:
+        yield _stage("retrieve", "锁定主题展项", "done", "没有找到相关展项")
+        yield _final("create", "我没找到相关展项，请告诉我具体想讲解哪件展品。", [], [], profile, False, effective, "no relevant exhibits", vision)
+        return
     ex = forced_ex or hits[0][0]
     yield _stage(
         "retrieve", "锁定主题展项", "done",
@@ -1177,7 +1181,7 @@ def _plan_route(profile, as_of=None):
         if used + ex["visit_min"] <= minutes:
             selected.append(ex)
             used += ex["visit_min"]
-    if not selected:
+    if not selected and candidates:
         selected = [candidates[0]]
         used = min(minutes, candidates[0]["visit_min"])
     return selected, used
