@@ -44,6 +44,10 @@ class CoreTests(unittest.TestCase):
             active = rag.active_exhibits("2027-01-01")
             self.assertNotIn("TEMP", {ex["id"] for ex in active})
             self.assertIn("E01", {ex["id"] for ex in active})
+            selected, _ = agents._plan_route(
+                {"minutes": 5, "interests": []}, as_of="2027-01-01"
+            )
+            self.assertNotIn("TEMP", {ex["id"] for ex in selected})
         finally:
             rag.EXHIBITS = old
 
