@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import date
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "exhibits.json"
@@ -107,8 +107,12 @@ def _active_on(ex, as_of=None):
 
 def active_exhibits(as_of=None):
     """Return exhibits active on the requested ISO date (today by default)."""
-    as_of = as_of or date.today().isoformat()
+    as_of = as_of or museum_today()
     return [ex for ex in EXHIBITS if _active_on(ex, as_of)]
+
+
+def museum_today():
+    return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
 
 
 def retrieve(query, k=3, as_of=None):
@@ -116,7 +120,7 @@ def retrieve(query, k=3, as_of=None):
     if not query:
         return []
     explicit = re.search(r"\bE(\d{2})\b", query.upper())
-    ranked = sorted((ex for ex in EXHIBITS if _active_on(ex, as_of)), key=lambda ex: score(query, ex), reverse=True)
+    ranked = sorted(active_exhibits(as_of), key=lambda ex: score(query, ex), reverse=True)
     if not ranked:
         return []
     if explicit:
