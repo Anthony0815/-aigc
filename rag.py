@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "exhibits.json"
@@ -102,6 +103,12 @@ def _active_on(ex, as_of=None):
     start = ex.get("start_date")
     end = ex.get("end_date")
     return (not start or as_of >= start) and (not end or as_of <= end)
+
+
+def active_exhibits(as_of=None):
+    """Return exhibits active on the requested ISO date (today by default)."""
+    as_of = as_of or date.today().isoformat()
+    return [ex for ex in EXHIBITS if _active_on(ex, as_of)]
 
 
 def retrieve(query, k=3, as_of=None):
