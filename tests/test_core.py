@@ -51,6 +51,34 @@ class CoreTests(unittest.TestCase):
         finally:
             rag.EXHIBITS = old
 
+    def test_default_retrieval_excludes_expired_exhibit(self):
+        ex = dict(rag.EX_BY_ID["E13"], end_date="2026-12-31")
+        with patch.object(rag, "EXHIBITS", [ex]), \
+                patch.object(rag, "museum_today", return_value="2027-01-01"):
+            self.assertEqual(rag.retrieve("E13", 1), [])
+            self.assertEqual(agents._plan_route({"minutes": 30, "interests": []}), ([], 0))
+        with patch.object(rag, "EXHIBITS", [ex]), \
+                patch.object(rag, "museum_today", return_value="2026-12-31"):
+            self.assertEqual(rag.retrieve("E13", 1)[0][0]["id"], "E13")
+
+    def test_recognized_photo_survives_empty_text_retrieval(self):
+        ex = rag.EX_BY_ID["E13"]
+        vision = {"exhibit_id": ex["id"], "exhibit_name": ex["name"],
+                  "confidence": 90, "reason": "测试", "mode_label": "测试"}
+        with patch("agents._identify_image", return_value=vision), \
+                patch("rag.retrieve", return_value=[]), \
+                patch("agents.search.search", return_value=[]), \
+                patch("agents.llm.available", return_value=False):
+            result = agents.orchestrate("这是啥", "adult", image={"test": True})
+        self.assertEqual(result["citations"][0]["id"], "E13")
+
+    def test_create_with_empty_hits_does_not_crash(self):
+        profile = agents.parse_profile("给小学生科普")
+        with patch("rag.retrieve", return_value=[]):
+            events = list(agents._create_flow("给小学生科普", profile, "child", "child"))
+        self.assertEqual(events[-1]["citations"], [])
+        self.assertIn("请告诉我", events[-1]["answer"])
+
     def test_profile_and_intent(self):
         p = agents.parse_profile("带小学生参观 45 分钟")
         self.assertEqual(p["age"], "小学")
