@@ -22,6 +22,19 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(rag.retrieve("皮影展", 1)[0][0]["id"], "E16")
         self.assertEqual(rag.retrieve("E17", 1)[0][0]["id"], "E17")
 
+    def test_zero_match_is_empty(self):
+        self.assertEqual(rag.retrieve("火星移民攻略", 3), [])
+
+    def test_date_filter_excludes_expired_exhibit(self):
+        ex = dict(rag.EXHIBITS[0], start_date="2026-01-01", end_date="2026-12-31")
+        old = rag.EXHIBITS
+        rag.EXHIBITS = old + [ex]
+        try:
+            self.assertTrue(rag._active_on(ex, "2026-12-31"))
+            self.assertFalse(rag._active_on(ex, "2027-01-01"))
+        finally:
+            rag.EXHIBITS = old
+
     def test_profile_and_intent(self):
         p = agents.parse_profile("带小学生参观 45 分钟")
         self.assertEqual(p["age"], "小学")
@@ -106,6 +119,9 @@ class CoreTests(unittest.TestCase):
         info = run("几点关门")
         self.assertEqual(info["evidence"], "馆方参观信息")
         self.assertIn("16:30", info["answer"])
+        self.assertIn("16:00停止入内", info["answer"])
+        self.assertNotIn("15:30", info["answer"])
+        self.assertIn("实名免预约", info["answer"])
         self.assertEqual(info["citations"], [])
         self.assertFalse(info["web_used"])
         self.assertEqual(info["web_error"], "")
@@ -124,6 +140,10 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(offtopic["evidence"], "馆藏外问题引导")
         self.assertEqual(offtopic["citations"], [])
         self.assertFalse(offtopic["web_used"])
+
+        empty = run("火星移民攻略")
+        self.assertEqual(empty["citations"], [])
+        self.assertTrue(any(p in empty["answer"] for p in ("没有在当前馆藏档案中找到", "不在我的馆藏资料里")))
 
     def test_pronoun_question_uses_history(self):
         hist = [{"message": "皮影是啥玩意", "answer": "雕光镂影皮影展……"}]
