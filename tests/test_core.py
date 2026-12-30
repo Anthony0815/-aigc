@@ -22,6 +22,63 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(rag.retrieve("皮影展", 1)[0][0]["id"], "E16")
         self.assertEqual(rag.retrieve("E17", 1)[0][0]["id"], "E17")
 
+    def test_zero_match_is_empty(self):
+        self.assertEqual(rag.retrieve("火星移民攻略", 3), [])
+
+    def test_date_filter_excludes_expired_exhibit(self):
+        ex = dict(rag.EXHIBITS[0], start_date="2026-01-01", end_date="2026-12-31")
+        old = rag.EXHIBITS
+        rag.EXHIBITS = old + [ex]
+        try:
+            self.assertTrue(rag._active_on(ex, "2026-12-31"))
+            self.assertFalse(rag._active_on(ex, "2027-01-01"))
+        finally:
+            rag.EXHIBITS = old
+
+    def test_active_exhibits_filters_route_candidates(self):
+        old = rag.EXHIBITS
+        expired = dict(old[0], id="TEMP", name="临展测试", order=0,
+                       start_date="2026-01-01", end_date="2026-12-31")
+        rag.EXHIBITS = [expired] + old
+        try:
+            active = rag.active_exhibits("2027-01-01")
+            self.assertNotIn("TEMP", {ex["id"] for ex in active})
+            self.assertIn("E01", {ex["id"] for ex in active})
+            selected, _ = agents._plan_route(
+                {"minutes": 5, "interests": []}, as_of="2027-01-01"
+            )
+            self.assertNotIn("TEMP", {ex["id"] for ex in selected})
+        finally:
+            rag.EXHIBITS = old
+
+    def test_default_retrieval_excludes_expired_exhibit(self):
+        ex = dict(rag.EX_BY_ID["E13"], end_date="2026-12-31")
+        with patch.object(rag, "EXHIBITS", [ex]), \
+                patch.object(rag, "museum_today", return_value="2027-01-01"):
+            self.assertEqual(rag.retrieve("E13", 1), [])
+            self.assertEqual(agents._plan_route({"minutes": 30, "interests": []}), ([], 0))
+        with patch.object(rag, "EXHIBITS", [ex]), \
+                patch.object(rag, "museum_today", return_value="2026-12-31"):
+            self.assertEqual(rag.retrieve("E13", 1)[0][0]["id"], "E13")
+
+    def test_recognized_photo_survives_empty_text_retrieval(self):
+        ex = rag.EX_BY_ID["E13"]
+        vision = {"exhibit_id": ex["id"], "exhibit_name": ex["name"],
+                  "confidence": 90, "reason": "测试", "mode_label": "测试"}
+        with patch("agents._identify_image", return_value=vision), \
+                patch("rag.retrieve", return_value=[]), \
+                patch("agents.search.search", return_value=[]), \
+                patch("agents.llm.available", return_value=False):
+            result = agents.orchestrate("这是啥", "adult", image={"test": True})
+        self.assertEqual(result["citations"][0]["id"], "E13")
+
+    def test_create_with_empty_hits_does_not_crash(self):
+        profile = agents.parse_profile("给小学生科普")
+        with patch("rag.retrieve", return_value=[]):
+            events = list(agents._create_flow("给小学生科普", profile, "child", "child"))
+        self.assertEqual(events[-1]["citations"], [])
+        self.assertIn("请告诉我", events[-1]["answer"])
+
     def test_profile_and_intent(self):
         p = agents.parse_profile("带小学生参观 45 分钟")
         self.assertEqual(p["age"], "小学")
@@ -106,6 +163,9 @@ class CoreTests(unittest.TestCase):
         info = run("几点关门")
         self.assertEqual(info["evidence"], "馆方参观信息")
         self.assertIn("16:30", info["answer"])
+        self.assertIn("16:00停止入内", info["answer"])
+        self.assertNotIn("15:30", info["answer"])
+        self.assertIn("实名免预约", info["answer"])
         self.assertEqual(info["citations"], [])
         self.assertFalse(info["web_used"])
         self.assertEqual(info["web_error"], "")
@@ -124,6 +184,10 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(offtopic["evidence"], "馆藏外问题引导")
         self.assertEqual(offtopic["citations"], [])
         self.assertFalse(offtopic["web_used"])
+
+        empty = run("火星移民攻略")
+        self.assertEqual(empty["citations"], [])
+        self.assertTrue(any(p in empty["answer"] for p in ("没有在当前馆藏档案中找到", "不在我的馆藏资料里")))
 
     def test_pronoun_question_uses_history(self):
         hist = [{"message": "皮影是啥玩意", "answer": "雕光镂影皮影展……"}]

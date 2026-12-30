@@ -1,5 +1,6 @@
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "exhibits.json"
@@ -96,17 +97,39 @@ def score(query, ex):
     return round(s, 6)
 
 
-def retrieve(query, k=3):
+def _active_on(ex, as_of=None):
+    if not as_of:
+        return True
+    start = ex.get("start_date")
+    end = ex.get("end_date")
+    return (not start or as_of >= start) and (not end or as_of <= end)
+
+
+def active_exhibits(as_of=None):
+    """Return exhibits active on the requested ISO date (today by default)."""
+    as_of = as_of or museum_today()
+    return [ex for ex in EXHIBITS if _active_on(ex, as_of)]
+
+
+def museum_today():
+    return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+
+
+def retrieve(query, k=3, as_of=None):
     query = str(query or "").strip()
     if not query:
         return []
     explicit = re.search(r"\bE(\d{2})\b", query.upper())
-    ranked = sorted(EXHIBITS, key=lambda ex: score(query, ex), reverse=True)
+    ranked = sorted(active_exhibits(as_of), key=lambda ex: score(query, ex), reverse=True)
+    if not ranked:
+        return []
     if explicit:
         wanted = "E" + explicit.group(1)
         ranked.sort(key=lambda ex: ex["id"] != wanted)
+        if ranked and ranked[0]["id"] == wanted:
+            return [(ranked[0], 12.0)]
     hits = [(ex, round(score(query, ex), 3)) for ex in ranked[:max(1, int(k or 3))]]
-    return hits if hits and hits[0][1] > 0 else [(ranked[0], 0.0)]
+    return hits if hits and hits[0][1] >= 2.0 else []
 
 
 def explain(query, k=3):
