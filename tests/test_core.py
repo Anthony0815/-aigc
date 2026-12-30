@@ -35,6 +35,18 @@ class CoreTests(unittest.TestCase):
         finally:
             rag.EXHIBITS = old
 
+    def test_active_exhibits_filters_route_candidates(self):
+        old = rag.EXHIBITS
+        expired = dict(old[0], id="TEMP", name="临展测试", order=0,
+                       start_date="2026-01-01", end_date="2026-12-31")
+        rag.EXHIBITS = [expired] + old
+        try:
+            active = rag.active_exhibits("2027-01-01")
+            self.assertNotIn("TEMP", {ex["id"] for ex in active})
+            self.assertIn("E01", {ex["id"] for ex in active})
+        finally:
+            rag.EXHIBITS = old
+
     def test_profile_and_intent(self):
         p = agents.parse_profile("带小学生参观 45 分钟")
         self.assertEqual(p["age"], "小学")
