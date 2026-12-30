@@ -96,17 +96,29 @@ def score(query, ex):
     return round(s, 6)
 
 
-def retrieve(query, k=3):
+def _active_on(ex, as_of=None):
+    if not as_of:
+        return True
+    start = ex.get("start_date")
+    end = ex.get("end_date")
+    return (not start or as_of >= start) and (not end or as_of <= end)
+
+
+def retrieve(query, k=3, as_of=None):
     query = str(query or "").strip()
     if not query:
         return []
     explicit = re.search(r"\bE(\d{2})\b", query.upper())
-    ranked = sorted(EXHIBITS, key=lambda ex: score(query, ex), reverse=True)
+    ranked = sorted((ex for ex in EXHIBITS if _active_on(ex, as_of)), key=lambda ex: score(query, ex), reverse=True)
+    if not ranked:
+        return []
     if explicit:
         wanted = "E" + explicit.group(1)
         ranked.sort(key=lambda ex: ex["id"] != wanted)
+        if ranked and ranked[0]["id"] == wanted:
+            return [(ranked[0], 12.0)]
     hits = [(ex, round(score(query, ex), 3)) for ex in ranked[:max(1, int(k or 3))]]
-    return hits if hits and hits[0][1] > 0 else [(ranked[0], 0.0)]
+    return hits if hits and hits[0][1] >= 2.0 else []
 
 
 def explain(query, k=3):
